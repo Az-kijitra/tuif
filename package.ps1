@@ -1,9 +1,9 @@
-<#
+﻿<#
 .SYNOPSIS
     Packages tuif into a minimal, self-contained end-user ZIP release archive.
 .DESCRIPTION
     Builds the release binary (optional), stages minimal runtime files
-    (tuif.exe, install.ps1, uninstall.ps1, LICENSE, README.txt),
+    (tuif.exe, install.bat, install.ps1, uninstall.bat, uninstall.ps1, LICENSE, README.txt),
     compresses into dist/tuif-v<version>-windows-x86_64.zip,
     and generates a SHA256 checksum.
 .EXAMPLE
@@ -79,7 +79,9 @@ New-Item -ItemType Directory -Path $StagingDir -Force | Out-Null
 
 # 4. Copy required files
 Copy-Item -Path $ExePath -Destination (Join-Path $StagingDir "tuif.exe") -Force
+Copy-Item -Path (Join-Path $PSScriptRoot "install.bat") -Destination (Join-Path $StagingDir "install.bat") -Force
 Copy-Item -Path (Join-Path $PSScriptRoot "install.ps1") -Destination (Join-Path $StagingDir "install.ps1") -Force
+Copy-Item -Path (Join-Path $PSScriptRoot "uninstall.bat") -Destination (Join-Path $StagingDir "uninstall.bat") -Force
 Copy-Item -Path (Join-Path $PSScriptRoot "uninstall.ps1") -Destination (Join-Path $StagingDir "uninstall.ps1") -Force
 
 $LicensePath = Join-Path $PSScriptRoot "LICENSE"
@@ -97,9 +99,10 @@ Website: https://github.com/Az-kijitra/tuif
 
 [インストール方法 / Installation]
 1. このZIPファイルを任意のフォルダに解凍します。
-2. PowerShell を開き、解凍先フォルダで以下を実行します:
-     .\install.ps1
-   (または install.ps1 を右クリックして「PowerShell で実行」)
+2. 解凍先フォルダの install.bat をダブルクリックして実行します。
+   (PowerShell から直接実行する場合は以下を実行してください:
+     pwsh -ExecutionPolicy Bypass -File .\install.ps1
+    ※ Windows 標準 PowerShell の場合は pwsh を powershell に置き換え)
 
    ※ インストーラーが行うこと:
      - %LOCALAPPDATA%\Programs\tuif に tuif.exe を配置
@@ -127,8 +130,10 @@ Website: https://github.com/Az-kijitra/tuif
   q                  終了 (Ctrl+Q: 終了してそのフォルダへ cd)
 
 [アンインストール / Uninstallation]
-  PowerShell で以下を実行します:
-     .\uninstall.ps1
+  解凍先フォルダの uninstall.bat をダブルクリックして実行します。
+  (PowerShell から直接実行する場合:
+     pwsh -ExecutionPolicy Bypass -File .\uninstall.ps1
+   設定フォルダ %APPDATA%\tuif も削除する場合は -RemoveConfig を付けて実行)
 
 [ドキュメント / Documentation]
   操作マニュアルや設定方法の詳細は GitHub リポジトリをご覧ください:

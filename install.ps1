@@ -10,7 +10,9 @@
     irm https://raw.githubusercontent.com/Az-kijitra/tuif/master/install.ps1 | iex
 
     # Local execution from an extracted release ZIP or the repository:
-    .\install.ps1
+    .\install.bat
+    # Or directly from PowerShell (bypassing unsigned-script execution policy):
+    pwsh -ExecutionPolicy Bypass -File .\install.ps1
 #>
 
 [CmdletBinding()]
@@ -65,6 +67,7 @@ param(
     if ($LocalExe) {
         Write-Host "[1/4] Copying local binary from $LocalExe..." -ForegroundColor Green
         Copy-Item -Path $LocalExe -Destination $TargetExe -Force
+        Unblock-File -Path $TargetExe -ErrorAction SilentlyContinue
     } else {
         Write-Host "[1/4] Downloading latest tuif.exe from GitHub Releases..." -ForegroundColor Green
         $TmpExe = Join-Path ([IO.Path]::GetTempPath()) ("tuif-" + [guid]::NewGuid() + ".exe")
@@ -103,6 +106,7 @@ param(
     $LocalUninstall = if ($PSScriptRoot) { Join-Path $PSScriptRoot "uninstall.ps1" } else { $null }
     if ($LocalUninstall -and (Test-Path $LocalUninstall)) {
         Copy-Item -Path $LocalUninstall -Destination $TargetUninstall -Force
+        Unblock-File -Path $TargetUninstall -ErrorAction SilentlyContinue
     } else {
         try {
             Get-Remote "$ReleaseBase/uninstall.ps1" $TargetUninstall
@@ -202,5 +206,5 @@ Set-Alias -Name tf -Value Invoke-Tuif -ErrorAction SilentlyContinue
     Write-Host "  tuif --config      Open config.toml in your text editor" -ForegroundColor Yellow
     Write-Host "  tuif --config-dir  Open %APPDATA%\tuif in Explorer" -ForegroundColor Yellow
     Write-Host ""
-    Write-Host "Uninstall: & `"$TargetUninstall`"" -ForegroundColor DarkGray
+    Write-Host "Uninstall: powershell -ExecutionPolicy Bypass -File `"$TargetUninstall`"" -ForegroundColor DarkGray
 }

@@ -55,7 +55,14 @@ irm https://raw.githubusercontent.com/Az-kijitra/tuif/master/install.ps1 | iex
 <details>
 <summary>ZIP から手動でインストールする</summary>
 
-[Releases](https://github.com/Az-kijitra/tuif/releases) から `tuif-v*-windows-x86_64.zip` をダウンロードして解凍し、中にある `install.ps1` を実行します。
+[Releases](https://github.com/Az-kijitra/tuif/releases) から `tuif-v*-windows-x86_64.zip` をダウンロードして解凍し、中にある `install.bat` をダブルクリック（またはターミナルで `.\install.bat`）で実行します。
+
+PowerShell から `install.ps1` を直接実行する場合は、実行ポリシーを一時的にバイパスしてください。
+
+```powershell
+# PowerShell 7 の場合（Windows PowerShell 5.1 の場合は pwsh を powershell に変更）
+pwsh -ExecutionPolicy Bypass -File .\install.ps1
+```
 </details>
 
 <details>
@@ -172,12 +179,22 @@ Get-FileHash .\tuif.exe -Algorithm SHA256
 </details>
 
 <details>
-<summary>ZIP の <code>install.ps1</code> が実行できない</summary>
+<summary>ZIP の <code>install.ps1</code> がデジタル署名エラーで実行できない</summary>
 
-ブラウザでダウンロードしたファイルには「インターネットから取得した」印が付くため、PowerShell の実行ポリシーで止められることがあります。解凍したフォルダで次を実行してから、もう一度 `.\install.ps1` を実行してください。
+ブラウザでダウンロードしたファイルには「インターネットから取得した」印が付くため、PowerShell の実行ポリシーにより署名のない `.ps1` スクリプトの実行が止められます。
+
+最も簡単な方法は、ZIP に同梱されている **`install.bat`** をダブルクリック（または `.\install.bat` で実行）することです。内部で `-ExecutionPolicy Bypass` を付けて `install.ps1` を呼び出します。
+
+`install.ps1` を直接実行したい場合は、次のいずれかを実行してください。
 
 ```powershell
+# 方法 1: 今回だけ実行ポリシーをバイパスして実行する
+pwsh -ExecutionPolicy Bypass -File .\install.ps1
+# (Windows PowerShell 5.1 の場合: powershell -ExecutionPolicy Bypass -File .\install.ps1)
+
+# 方法 2: ブロック属性を解除してから実行する（ExecutionPolicy が RemoteSigned の場合）
 Get-ChildItem -Recurse | Unblock-File
+.\install.ps1
 ```
 </details>
 

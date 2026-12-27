@@ -285,7 +285,7 @@ fn mouse_explorer_workflow_left_double_and_right_click_action_menu() {
     assert_eq!(app.focused_entry().unwrap().name, "alpha.txt");
     assert_eq!(app.overlay, OverlayMode::ActionMenu { cursor: 0 });
 
-    // Click row 2 of ActionMenu ("Copy / Yank (y)") -> yanks `alpha.txt` and closes ActionMenu
+    // Click row 3 of ActionMenu ("Copy / Yank (y)") -> yanks `alpha.txt` and closes ActionMenu
     let area = ratatui::layout::Rect {
         x: 0,
         y: 0,
@@ -300,7 +300,7 @@ fn mouse_explorer_workflow_left_double_and_right_click_action_menu() {
     app.handle_mouse_event(MouseEvent {
         kind: MouseEventKind::Down(MouseButton::Left),
         column: popup.x + 3,
-        row: popup.y + 1 + 2, // item index 2 = Copy / Yank
+        row: popup.y + 1 + 3, // item index 3 = Copy / Yank
         modifiers: KeyModifiers::NONE,
     });
     assert_eq!(app.overlay, OverlayMode::None);
@@ -373,7 +373,7 @@ fn tree_right_click_action_menu_and_gui_apps_workflow() {
     assert_eq!(app.overlay, OverlayMode::ActionMenu { cursor: 0 });
     assert_eq!(app.operation_targets(), vec![dir_b.clone()]);
 
-    // Select item 5 ("Rename (r)") in ActionMenu -> opens Rename prompt targeting `beta_dir`
+    // Select item 6 ("Rename (r)") in ActionMenu -> opens Rename prompt targeting `beta_dir`
     let area = ratatui::layout::Rect {
         x: 0,
         y: 0,
@@ -388,7 +388,7 @@ fn tree_right_click_action_menu_and_gui_apps_workflow() {
     app.handle_mouse_event(MouseEvent {
         kind: MouseEventKind::Down(MouseButton::Left),
         column: popup.x + 3,
-        row: popup.y + 1 + 5, // item index 5 = Rename
+        row: popup.y + 1 + 6, // item index 6 = Rename
         modifiers: KeyModifiers::NONE,
     });
     assert_eq!(
@@ -628,4 +628,100 @@ fn large_markdown_file_open_in_viewer_does_not_hang() {
     // Close viewer with Esc
     app.handle_key_event(key(KeyCode::Esc));
     assert_eq!(app.overlay, OverlayMode::None);
+}
+
+#[test]
+fn run_script_menu_workflow_for_ps1_bat_and_non_script() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+
+    let ps1_path = root.join("a_setup.ps1");
+    let bat_path = root.join("b_build.bat");
+    let txt_path = root.join("c_notes.txt");
+    std::fs::write(&ps1_path, "Write-Host 'hi'\n").unwrap();
+    std::fs::write(&bat_path, "@echo hi\r\n").unwrap();
+    std::fs::write(&txt_path, "plain text\n").unwrap();
+
+    common::isolate_config();
+    let mut app = AppState::new(root.to_path_buf());
+    app.ui_state = tuif::shared::schema::ui_state::UiStateData::default();
+    app.reload_dir();
+    app.update_viewport_size(100, 28);
+
+    // 1. Cursor is on `a_setup.ps1`: pressing `e` opens RunScriptMenu at cursor 0 (User)
+    assert_eq!(app.focused_entry().unwrap().name, "a_setup.ps1");
+    app.handle_key_event(key(KeyCode::Char('e')));
+    assert_eq!(
+        app.overlay,
+        OverlayMode::RunScriptMenu {
+            path: ps1_path.clone(),
+            cursor: 0,
+        }
+    );
+
+    // Render RunScriptMenu in headless TestBackend
+    let backend = TestBackend::new(100, 28);
+    let mut terminal = Terminal::new(backend).unwrap();
+    terminal.draw(|f| tui::draw(f, &app)).unwrap();
+
+    // Navigate down to Administrator (cursor 1), clamp at 1, then back up to User (cursor 0)
+    app.handle_key_event(key(KeyCode::Char('j')));
+    app.handle_key_event(key(KeyCode::Char('j')));
+    assert_eq!(
+        app.overlay,
+        OverlayMode::RunScriptMenu {
+            path: ps1_path.clone(),
+            cursor: 1,
+        }
+    );
+    app.handle_key_event(key(KeyCode::Char('k')));
+    assert_eq!(
+        app.overlay,
+        OverlayMode::RunScriptMenu {
+            path: ps1_path.clone(),
+            cursor: 0,
+        }
+    );
+
+    // Press Enter on cursor 0 (Run as User) -> populates pending_launch with pause_on_exit = true
+    app.handle_key_event(key(KeyCode::Enter));
+    assert_eq!(app.overlay, OverlayMode::None);
+    let launch = app
+        .pending_launch
+        .take()
+        .expect("Run as User should populate pending_launch");
+    assert_eq!(launch.app_name, "a_setup.ps1");
+    assert!(launch.pause_on_exit);
+    assert!(launch.args.iter().any(|a| a == "Bypass"));
+
+    // 2. Move to `b_build.bat` and open RunScriptMenu via ActionMenu item 2
+    app.handle_key_event(key(KeyCode::Char('j')));
+    assert_eq!(app.focused_entry().unwrap().name, "b_build.bat");
+    app.handle_key_event(key(KeyCode::Char(';')));
+    app.handle_key_event(key(KeyCode::Char('j')));
+    app.handle_key_event(key(KeyCode::Char('j')));
+    app.handle_key_event(key(KeyCode::Enter));
+    assert_eq!(
+        app.overlay,
+        OverlayMode::RunScriptMenu {
+            path: bat_path.clone(),
+            cursor: 0,
+        }
+    );
+    // Quick key '1' selects Run as User immediately
+    app.handle_key_event(key(KeyCode::Char('1')));
+    assert_eq!(app.overlay, OverlayMode::None);
+    let bat_launch = app
+        .pending_launch
+        .take()
+        .expect("Quick key 1 should queue batch script execution");
+    assert_eq!(bat_launch.app_name, "b_build.bat");
+    assert!(bat_launch.pause_on_exit);
+
+    // 3. Move to `c_notes.txt`: pressing `e` does NOT open RunScriptMenu and shows a message
+    app.handle_key_event(key(KeyCode::Char('j')));
+    assert_eq!(app.focused_entry().unwrap().name, "c_notes.txt");
+    app.handle_key_event(key(KeyCode::Char('e')));
+    assert_eq!(app.overlay, OverlayMode::None);
+    assert!(app.status_message.contains(".ps1"));
 }

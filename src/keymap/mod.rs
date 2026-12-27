@@ -48,6 +48,7 @@ pub enum ActionId {
     FuzzyLiveGrep,
     FuzzyJumpDir,
     OpenDefault,
+    RunScript,
     ExitAndCd,
 }
 
@@ -92,6 +93,7 @@ impl ActionId {
         ActionId::FuzzyLiveGrep,
         ActionId::FuzzyJumpDir,
         ActionId::OpenDefault,
+        ActionId::RunScript,
         ActionId::ExitAndCd,
     ];
 
@@ -138,6 +140,7 @@ impl ActionId {
             ActionId::FuzzyLiveGrep => "fuzzy_live_grep",
             ActionId::FuzzyJumpDir => "fuzzy_jump_dir",
             ActionId::OpenDefault => "open_default",
+            ActionId::RunScript => "run_script",
         }
     }
 
@@ -159,6 +162,7 @@ impl ActionId {
             "jump" => Some(ActionId::HistoryJumpList),
             "zip" => Some(ActionId::ZipCreate),
             "unzip" => Some(ActionId::ZipExtract),
+            "run" | "exec" | "execute" => Some(ActionId::RunScript),
             _ => None,
         }
     }
@@ -206,6 +210,7 @@ impl ActionId {
             ActionId::FuzzyLiveGrep => "Ctrl+G,Shift+F",
             ActionId::FuzzyJumpDir => "Alt+C,F",
             ActionId::OpenDefault => "O,Shift+Enter",
+            ActionId::RunScript => "E",
         }
     }
 }
@@ -618,5 +623,15 @@ mod tests {
             ActionId::from_name("exit-and-cd"),
             Some(ActionId::ExitAndCd)
         );
+        assert_eq!(ActionId::from_name("run_script"), Some(ActionId::RunScript));
+        assert_eq!(ActionId::from_name("run"), Some(ActionId::RunScript));
+        assert_eq!(ActionId::from_name("exec"), Some(ActionId::RunScript));
+
+        let (mut km, rejected) = Keymap::from_custom(&[]);
+        assert!(rejected.is_empty());
+        let e_chord =
+            KeyChord::from_crossterm(KeyEvent::new(KeyCode::Char('e'), KeyModifiers::NONE))
+                .unwrap();
+        assert_eq!(km.resolve(&e_chord), Some(ActionId::RunScript));
     }
 }

@@ -132,6 +132,7 @@ tuif --init-config
 | 選択解除 / 検索クリア | `Esc` | `clear_selection` |
 | 開く (フォルダ移動 / 内蔵ビューア) | `Enter` | `open` |
 | Windows の既定のアプリで開く (ダブルクリック相当) | `o` または `Shift+Enter` | `open_default` |
+| スクリプト実行 (`.ps1` / `.bat` / `.cmd`, 非管理者・管理者選択) | `e` | `run_script` |
 | 親フォルダーへ | `Backspace` または `-` | `go_parent` |
 | パス欄へ直接入力 | `Ctrl+L` | `focus_path` |
 | 検索フィルタ (現在のフォルダ内) | `/` (入力中に `Ctrl+R` で正規表現切替) | `search` |
@@ -261,6 +262,14 @@ tuif --init-config
 - **フォルダ**: エクスプローラーでそのフォルダを開きます（ツリーペインで選択中のフォルダも対象）。
 - **リモート (SFTP) ファイル**: 一時フォルダ (`%TEMP%\tuif-remote\<プロファイルID>\`) へダウンロードしてから既定のアプリで開きます（編集内容はサーバーへ自動アップロードされません）。リモートフォルダは対象外です。
 - `tuif` の画面は維持されたまま、アプリは別ウィンドウで非ブロッキング起動します。
+
+#### スクリプト実行 — `.ps1` / `.bat` / `.cmd` (`e`)
+
+ローカルの PowerShell スクリプト（`.ps1`）やバッチファイル（`.bat` / `.cmd`）にカーソルを合わせて `e`（または右クリック / `;` のアクションメニューから **`Run Script... (e)`**、メニューバー **`File (Alt+F)` → `Run Script...`**）を実行すると、権限選択ポップアップが開きます（`Enter` は従来通り内蔵ビューアで中身を閲覧します）。
+
+- **`1. Run as User (Standard)`（非管理者）**: `tuif` を一時停止して**現在のターミナル内で直接実行**します。終了後は終了コードを表示して一時停止し、`Enter` で `tuif` に戻ります（`.ps1` は `-NoProfile -ExecutionPolicy Bypass` 付きで実行されます）。
+- **`2. Run as Administrator (UAC)`（管理者権限）**: Windows の UAC 確認後に**新しい管理者ウィンドウ**でスクリプトのフォルダをカレントディレクトリとして実行し、終了後に結果を確認できるよう一時停止します。
+- ポップアップ内では `j`/`k`（`↑`/`↓`）＋`Enter`、またはショートカットキー `1`/`u`（非管理者）・`2`/`a`（管理者）・クリックで即座に実行できます。
 
 ### 5.2 `fzf` + `ripgrep` による高速ファジー検索・全文検索
 
@@ -607,6 +616,7 @@ icons = "nerd"               # アイコン表示形式: "nerd" (Nerd Font, 推�
 # 単一キーまたはカンマ区切りで複数のショートカットキーを割り当て可能
 open = "Enter"
 open_default = "o, Shift+Enter"
+run_script = "e"
 go_parent = "Backspace, -"
 exit = "q"
 exit_and_cd = "Ctrl+q"
@@ -704,6 +714,7 @@ tree_cursor = "#EBCB8B"       # ツリーペインのカーソル色
 [keymap]
 open = "Enter"
 open_default = "o, Shift+Enter"
+run_script = "e"
 go_parent = "Backspace, -"
 exit = "q"
 exit_and_cd = "Ctrl+q"

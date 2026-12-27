@@ -126,6 +126,7 @@ pub fn draw(frame: &mut Frame, app: &AppState) {
             let mut items = vec![
                 "Open (Enter)".to_string(),
                 "Open with Default App (o / Shift+Enter)".to_string(),
+                "Run Script... (e)".to_string(),
                 "Copy / Yank (y)".to_string(),
                 "Cut (x)".to_string(),
                 "Paste (p)".to_string(),
@@ -148,6 +149,18 @@ pub fn draw(frame: &mut Frame, app: &AppState) {
                 *cursor,
                 &app.theme,
             );
+        }
+        OverlayMode::RunScriptMenu { path, cursor } => {
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| path.to_string_lossy().into_owned());
+            let title = format!("Run: {name} (j/k:Move Enter:Run Esc:Cancel)");
+            let items = vec![
+                "1. Run as User (Standard)".to_string(),
+                "2. Run as Administrator (UAC)".to_string(),
+            ];
+            draw_popup_list(frame, area, &title, &items, *cursor, &app.theme);
         }
         OverlayMode::MenuBar { cat_idx, item_idx } => {
             draw_menubar_dropdown(frame, area, app, *cat_idx, *item_idx);
@@ -949,6 +962,7 @@ fn draw_menubar_dropdown(
             let mut v = vec![
                 "Open (Enter)".to_string(),
                 "Open with Default App (o / Shift+Enter)".to_string(),
+                "Run Script... (e)".to_string(),
                 "New File... (a / Ctrl+N)".to_string(),
                 "New Folder... (A / Ctrl+Shift+N)".to_string(),
                 "Rename (r / F2)".to_string(),

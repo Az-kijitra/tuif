@@ -3,8 +3,8 @@
 use super::*;
 
 /// Number of fixed items in the right-click ActionMenu (before the external app entries).
-/// Order: Open, Open with Default App, Copy, Cut, Paste, Rename, Delete, New File, New Folder, Create ZIP, Extract ZIP.
-pub const ACTION_MENU_FIXED_COUNT: usize = 11;
+/// Order: Open, Open with Default App, Run Script, Copy, Cut, Paste, Rename, Delete, New File, New Folder, Create ZIP, Extract ZIP.
+pub const ACTION_MENU_FIXED_COUNT: usize = 12;
 
 /// Snapshot of the file transfer progress for display in the TUI modal.
 #[derive(Debug, Clone)]
@@ -178,6 +178,10 @@ pub enum OverlayMode {
     ActionMenu {
         cursor: usize,
     },
+    RunScriptMenu {
+        path: PathBuf,
+        cursor: usize,
+    },
     MenuBar {
         cat_idx: usize,
         item_idx: usize,
@@ -205,6 +209,7 @@ pub struct PendingExternalLaunch {
     pub exe: PathBuf,
     pub args: Vec<String>,
     pub working_dir: PathBuf,
+    pub pause_on_exit: bool,
 }
 
 pub struct AppState {

@@ -194,7 +194,12 @@ fn main() -> io::Result<()> {
         // Check if an external CUI tool (`pwsh`, `nvim`, `lazygit`, `bat`) was requested
         if let Some(launch) = app.pending_launch.take() {
             restore_terminal();
-            let res = spawn_cui_blocking(&launch.exe, &launch.args, &launch.working_dir);
+            let res = spawn_cui_blocking(
+                &launch.exe,
+                &launch.args,
+                &launch.working_dir,
+                launch.pause_on_exit,
+            );
             enable_raw_mode()?;
             execute!(
                 terminal.backend_mut(),

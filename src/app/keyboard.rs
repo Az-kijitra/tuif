@@ -135,6 +135,9 @@ impl AppState {
                 is_jump_list,
             } => self.overlay_key_list_popup(ev, title, items, cursor, is_jump_list),
             OverlayMode::ActionMenu { cursor } => self.overlay_key_action_menu(ev, cursor),
+            OverlayMode::RunScriptMenu { path, cursor } => {
+                self.overlay_key_run_script_menu(ev, path, cursor)
+            }
             OverlayMode::MenuBar { cat_idx, item_idx } => {
                 self.overlay_key_menubar(ev, cat_idx, item_idx)
             }
@@ -393,6 +396,40 @@ impl AppState {
         }
     }
 
+    /// Script privilege selection popup (Run as User / Run as Administrator).
+    pub(super) fn overlay_key_run_script_menu(
+        &mut self,
+        ev: KeyEvent,
+        path: PathBuf,
+        mut cursor: usize,
+    ) {
+        const ITEM_COUNT: usize = 2;
+        match ev.code {
+            KeyCode::Esc | KeyCode::Char('q') => self.overlay = OverlayMode::None,
+            KeyCode::Up | KeyCode::Char('k') => {
+                cursor = cursor.saturating_sub(1);
+                self.overlay = OverlayMode::RunScriptMenu { path, cursor };
+            }
+            KeyCode::Down | KeyCode::Char('j') => {
+                cursor = (cursor + 1).min(ITEM_COUNT - 1);
+                self.overlay = OverlayMode::RunScriptMenu { path, cursor };
+            }
+            KeyCode::Char('1') | KeyCode::Char('u') => {
+                self.overlay = OverlayMode::None;
+                self.execute_run_script(&path, false);
+            }
+            KeyCode::Char('2') | KeyCode::Char('a') => {
+                self.overlay = OverlayMode::None;
+                self.execute_run_script(&path, true);
+            }
+            KeyCode::Enter => {
+                self.overlay = OverlayMode::None;
+                self.execute_run_script(&path, cursor == 1);
+            }
+            _ => {}
+        }
+    }
+
     /// Menu bar (F10).
     pub(super) fn overlay_key_menubar(
         &mut self,
@@ -400,7 +437,7 @@ impl AppState {
         mut cat_idx: usize,
         mut item_idx: usize,
     ) {
-        let cat_counts = [10usize + self.external_apps.len(), 6, 5, 9];
+        let cat_counts = [11usize + self.external_apps.len(), 6, 5, 9];
         match ev.code {
             KeyCode::Esc | KeyCode::Char('q') => self.overlay = OverlayMode::None,
             KeyCode::Left | KeyCode::Char('h') => {

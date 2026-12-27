@@ -8,6 +8,9 @@ impl AppState {
             OverlayMode::None => {}
             OverlayMode::Input { .. } => self.overlay_mouse_input(ev, area),
             OverlayMode::ActionMenu { cursor } => self.overlay_mouse_action_menu(ev, area, cursor),
+            OverlayMode::RunScriptMenu { path, cursor } => {
+                self.overlay_mouse_run_script_menu(ev, area, path, cursor)
+            }
             OverlayMode::SortMenu { cursor } => self.overlay_mouse_sort_menu(ev, area, cursor),
             overlay @ OverlayMode::ListPopup { .. } => {
                 self.overlay_mouse_list_popup(ev, area, overlay)
@@ -74,6 +77,55 @@ impl AppState {
                     if idx < total && rel_y < page_size {
                         self.overlay = OverlayMode::None;
                         self.execute_action_menu_item(idx);
+                    }
+                } else {
+                    self.overlay = OverlayMode::None;
+                }
+            }
+            MouseEventKind::Down(MouseButton::Right) => {
+                self.overlay = OverlayMode::None;
+            }
+            _ => {}
+        }
+    }
+
+    fn overlay_mouse_run_script_menu(
+        &mut self,
+        ev: MouseEvent,
+        area: ratatui::layout::Rect,
+        path: PathBuf,
+        mut cursor: usize,
+    ) {
+        const TOTAL: usize = 2;
+        let (popup, start_offset, page_size) = crate::tui::popup_list_geometry(area, TOTAL, cursor);
+        let in_inner = ev.column > popup.x
+            && ev.column < popup.x + popup.width.saturating_sub(1)
+            && ev.row > popup.y
+            && ev.row < popup.y + popup.height.saturating_sub(1);
+
+        match ev.kind {
+            MouseEventKind::ScrollUp => {
+                cursor = cursor.saturating_sub(1);
+                self.overlay = OverlayMode::RunScriptMenu { path, cursor };
+            }
+            MouseEventKind::ScrollDown => {
+                cursor = (cursor + 1).min(TOTAL - 1);
+                self.overlay = OverlayMode::RunScriptMenu { path, cursor };
+            }
+            MouseEventKind::Moved if in_inner => {
+                let rel_y = (ev.row - (popup.y + 1)) as usize;
+                let idx = start_offset + rel_y;
+                if idx < TOTAL && rel_y < page_size {
+                    self.overlay = OverlayMode::RunScriptMenu { path, cursor: idx };
+                }
+            }
+            MouseEventKind::Down(MouseButton::Left) => {
+                if in_inner {
+                    let rel_y = (ev.row - (popup.y + 1)) as usize;
+                    let idx = start_offset + rel_y;
+                    if idx < TOTAL && rel_y < page_size {
+                        self.overlay = OverlayMode::None;
+                        self.execute_run_script(&path, idx == 1);
                     }
                 } else {
                     self.overlay = OverlayMode::None;
@@ -253,7 +305,7 @@ impl AppState {
             return;
         }
 
-        let cat_counts = [10usize + self.external_apps.len(), 6, 5, 9];
+        let cat_counts = [11usize + self.external_apps.len(), 6, 5, 9];
         let total = cat_counts[cat_idx];
         let rect = crate::tui::menubar_dropdown_rect(area, cat_idx, total);
         let in_inner = ev.column > rect.x

@@ -405,8 +405,8 @@ fn action_menu_scroll_hover_and_click() {
     mouse(&mut app, MOVED, x, y);
     assert_eq!(app.overlay, OverlayMode::ActionMenu { cursor: 3 });
 
-    // Item 8 is "New Folder".
-    let (x, y) = popup_item_pos(total, 3, 8);
+    // Item 9 is "New Folder".
+    let (x, y) = popup_item_pos(total, 3, 9);
     mouse(&mut app, LEFT, x, y);
     assert_eq!(input_kind(&app), &InputPromptKind::NewFolder);
 
@@ -414,10 +414,60 @@ fn action_menu_scroll_hover_and_click() {
     mouse(&mut app, LEFT, 0, H - 1);
     assert_eq!(app.overlay, OverlayMode::None, "click outside closes");
     app.overlay = OverlayMode::ActionMenu { cursor: 0 };
-    let (x, y) = popup_item_pos(total, 0, 2);
+    let (x, y) = popup_item_pos(total, 0, 3);
     mouse(&mut app, RIGHT, x, y);
     assert_eq!(app.overlay, OverlayMode::None, "right click closes");
     assert!(app.clipboard.is_none(), "right click does not run the item");
+}
+
+#[test]
+fn run_script_menu_mouse_scroll_hover_and_click() {
+    let tmp = tempfile::tempdir().unwrap();
+    let script = tmp.path().join("deploy.ps1");
+    std::fs::write(&script, "Write-Host 'ok'\n").unwrap();
+    let mut app = app_in(tmp.path());
+    app.overlay = OverlayMode::RunScriptMenu {
+        path: script.clone(),
+        cursor: 0,
+    };
+
+    mouse(&mut app, DOWN, 0, 0);
+    mouse(&mut app, DOWN, 0, 0);
+    assert_eq!(
+        app.overlay,
+        OverlayMode::RunScriptMenu {
+            path: script.clone(),
+            cursor: 1,
+        }
+    );
+
+    let (x, y) = popup_item_pos(2, 1, 0);
+    mouse(&mut app, MOVED, x, y);
+    assert_eq!(
+        app.overlay,
+        OverlayMode::RunScriptMenu {
+            path: script.clone(),
+            cursor: 0,
+        }
+    );
+
+    // Click item 0 (Run as User) -> queues pending_launch with pause_on_exit
+    mouse(&mut app, LEFT, x, y);
+    assert_eq!(app.overlay, OverlayMode::None);
+    let launch = app
+        .pending_launch
+        .take()
+        .expect("clicking item 0 should queue user script launch");
+    assert!(launch.pause_on_exit);
+
+    // Clicking outside closes without launching
+    app.overlay = OverlayMode::RunScriptMenu {
+        path: script,
+        cursor: 0,
+    };
+    mouse(&mut app, LEFT, 0, H - 1);
+    assert_eq!(app.overlay, OverlayMode::None);
+    assert!(app.pending_launch.is_none());
 }
 
 #[test]

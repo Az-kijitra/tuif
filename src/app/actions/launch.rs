@@ -56,6 +56,7 @@ impl AppState {
             exe,
             args,
             working_dir: target.dir,
+            pause_on_exit: false,
         });
     }
 
@@ -110,6 +111,63 @@ impl AppState {
         match crate::external_apps::open_with_default_app(&local_target) {
             Ok(()) => self.status_message = format!("Opened with default app: {name}"),
             Err(e) => self.status_message = e,
+        }
+    }
+
+    /// Opens the privilege selection popup (User / Administrator) for a local `.ps1`, `.bat`, or `.cmd` script.
+    pub fn open_run_script_menu(&mut self) {
+        if self.focus_pane != FocusPane::FileList || self.is_remote() {
+            self.status_message =
+                "Run script is only available for local .ps1, .bat, and .cmd files".to_string();
+            return;
+        }
+        let Some(entry) = self.focused_entry().cloned() else {
+            return;
+        };
+        if entry.entry_type != EntryType::File
+            || !crate::external_apps::is_runnable_script(&entry.path)
+        {
+            self.status_message =
+                "Selected item is not a runnable script (.ps1, .bat, .cmd)".to_string();
+            return;
+        }
+        self.overlay = OverlayMode::RunScriptMenu {
+            path: entry.path,
+            cursor: 0,
+        };
+    }
+
+    /// Executes a local `.ps1`, `.bat`, or `.cmd` script either inline as the standard user
+    /// or in a newly elevated Administrator console window (UAC).
+    pub fn execute_run_script(&mut self, path: &Path, as_admin: bool) {
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| path.to_string_lossy().into_owned());
+        if as_admin {
+            match crate::external_apps::run_script_as_admin(path) {
+                Ok(()) => {
+                    self.status_message = format!("Launched as Administrator: {name}");
+                }
+                Err(e) => {
+                    self.status_message = e;
+                }
+            }
+        } else {
+            match crate::external_apps::build_script_user_command(path) {
+                Ok((exe, args, working_dir)) => {
+                    self.pending_launch = Some(PendingExternalLaunch {
+                        app_name: name,
+                        exe,
+                        args,
+                        working_dir,
+                        pause_on_exit: true,
+                    });
+                }
+                Err(e) => {
+                    self.status_message = e;
+                }
+            }
         }
     }
 

@@ -157,6 +157,9 @@ impl AppState {
             ActionId::OpenDefault => {
                 self.open_focused_with_default_app();
             }
+            ActionId::RunScript => {
+                self.open_run_script_menu();
+            }
         }
     }
 }

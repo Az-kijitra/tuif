@@ -6,19 +6,20 @@ impl AppState {
     pub(super) fn execute_menubar_item(&mut self, cat_idx: usize, item_idx: usize) {
         match cat_idx {
             0 => {
-                // File: Open, Open with Default App, New File, New Folder, Rename, Delete, Create ZIP, Extract ZIP, [External CUI tools...], Exit, Exit & Cd
+                // File: Open, Open with Default App, Run Script, New File, New Folder, Rename, Delete, Create ZIP, Extract ZIP, [External CUI tools...], Exit, Exit & Cd
                 let ext_count = self.external_apps.len();
                 match item_idx {
                     0 => self.execute_action(ActionId::Open),
                     1 => self.execute_action(ActionId::OpenDefault),
-                    2 => self.execute_action(ActionId::NewFile),
-                    3 => self.execute_action(ActionId::NewFolder),
-                    4 => self.execute_action(ActionId::Rename),
-                    5 => self.execute_action(ActionId::Delete),
-                    6 => self.execute_action(ActionId::ZipCreate),
-                    7 => self.execute_action(ActionId::ZipExtract),
-                    i if i >= 8 && i < 8 + ext_count => self.trigger_external_app(i - 8),
-                    i if i == 8 + ext_count => self.execute_action(ActionId::Exit),
+                    2 => self.execute_action(ActionId::RunScript),
+                    3 => self.execute_action(ActionId::NewFile),
+                    4 => self.execute_action(ActionId::NewFolder),
+                    5 => self.execute_action(ActionId::Rename),
+                    6 => self.execute_action(ActionId::Delete),
+                    7 => self.execute_action(ActionId::ZipCreate),
+                    8 => self.execute_action(ActionId::ZipExtract),
+                    i if i >= 9 && i < 9 + ext_count => self.trigger_external_app(i - 9),
+                    i if i == 9 + ext_count => self.execute_action(ActionId::Exit),
                     _ => self.execute_action(ActionId::ExitAndCd),
                 }
             }
@@ -252,15 +253,16 @@ impl AppState {
         match cursor {
             0 => self.execute_action(ActionId::Open),
             1 => self.execute_action(ActionId::OpenDefault),
-            2 => self.execute_action(ActionId::Copy),
-            3 => self.execute_action(ActionId::Cut),
-            4 => self.execute_action(ActionId::Paste),
-            5 => self.execute_action(ActionId::Rename),
-            6 => self.execute_action(ActionId::Delete),
-            7 => self.execute_action(ActionId::NewFile),
-            8 => self.execute_action(ActionId::NewFolder),
-            9 => self.execute_action(ActionId::ZipCreate),
-            10 => self.execute_action(ActionId::ZipExtract),
+            2 => self.execute_action(ActionId::RunScript),
+            3 => self.execute_action(ActionId::Copy),
+            4 => self.execute_action(ActionId::Cut),
+            5 => self.execute_action(ActionId::Paste),
+            6 => self.execute_action(ActionId::Rename),
+            7 => self.execute_action(ActionId::Delete),
+            8 => self.execute_action(ActionId::NewFile),
+            9 => self.execute_action(ActionId::NewFolder),
+            10 => self.execute_action(ActionId::ZipCreate),
+            11 => self.execute_action(ActionId::ZipExtract),
             ext_idx => self.trigger_external_app(ext_idx - ACTION_MENU_FIXED_COUNT),
         }
     }

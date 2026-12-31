@@ -6,6 +6,15 @@ use super::*;
 /// Order: Open in tuif, Open with Windows Default App, Run Script, Copy, Cut, Paste, Rename, Delete, New File, New Folder, Create ZIP, Extract ZIP.
 pub const ACTION_MENU_FIXED_COUNT: usize = 12;
 
+/// Background completion payload for `chafa` image rendering in the built-in overlay.
+pub struct ImageRenderDone {
+    pub generation: u64,
+    pub cols: u16,
+    pub rows: u16,
+    pub format: crate::viewer::image::ImageRenderFormat,
+    pub result: Result<(crate::viewer::image::RenderedImage, u64), String>,
+}
+
 /// Data for an active conflict confirmation prompt.
 pub struct ConflictPromptData {
     pub file_name: String,
@@ -329,6 +338,17 @@ pub enum OverlayMode {
         matching_lines: Vec<usize>,
         match_cursor: Option<usize>,
     },
+    ImageViewer {
+        path: PathBuf,
+        title: String,
+        format: crate::viewer::image::ImageRenderFormat,
+        file_size: u64,
+        rendered: Option<crate::viewer::image::RenderedImage>,
+        error: Option<String>,
+        render_cols: u16,
+        render_rows: u16,
+        generation: u64,
+    },
 }
 
 /// Request returned to the main loop when an external CUI tool needs terminal handoff.
@@ -386,10 +406,16 @@ pub struct AppState {
     pub layout: crate::config::config_toml::LayoutConfig,
     pub transfer: crate::config::config_toml::TransferConfig,
     pub pane: crate::config::config_toml::PaneConfig,
+    pub viewer: crate::config::config_toml::ViewerConfig,
     pub pane_host: Option<crate::pane_ipc::host::PaneHost>,
     pub live_preview_enabled: bool,
     pub(super) last_live_preview_path: Option<PathBuf>,
     pub(super) live_preview_dirty_at: Option<Instant>,
+    pub(super) image_render_rx: Option<mpsc::Receiver<ImageRenderDone>>,
+    pub(super) image_render_cancel: Option<Arc<AtomicBool>>,
+    pub(super) image_render_gen: u64,
+    pub(super) sixel_needs_clear: bool,
+    pub sixel_painted: Option<(ratatui::layout::Rect, u64)>,
 }
 
 pub fn normalize_tree_key(path: &Path) -> String {

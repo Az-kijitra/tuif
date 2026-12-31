@@ -725,3 +725,51 @@ fn run_script_menu_workflow_for_ps1_bat_and_non_script() {
     assert_eq!(app.overlay, OverlayMode::None);
     assert!(app.status_message.contains(".ps1"));
 }
+
+#[test]
+fn image_viewer_overlay_opens_toggles_format_renders_and_closes() {
+    use tuif::viewer::image::ImageRenderFormat;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let img_path = root.join("sample.webp");
+    std::fs::write(&img_path, b"RIFF0000WEBP").unwrap();
+
+    common::isolate_config();
+    let mut app = AppState::new(root.to_path_buf());
+    app.ui_state = tuif::shared::schema::ui_state::UiStateData::default();
+    app.reload_dir();
+    app.update_viewport_size(100, 28);
+
+    // Pressing Enter on `.webp` opens ImageViewer overlay
+    app.handle_key_event(key(KeyCode::Enter));
+    let initial_format = match &app.overlay {
+        OverlayMode::ImageViewer { title, format, .. } => {
+            assert_eq!(title, "sample.webp");
+            *format
+        }
+        other => panic!("Expected OverlayMode::ImageViewer, got {other:?}"),
+    };
+
+    // Render in headless TestBackend
+    let backend = TestBackend::new(100, 28);
+    let mut terminal = Terminal::new(backend).unwrap();
+    terminal.draw(|f| tui::draw(f, &app)).unwrap();
+
+    // Pressing `m` toggles Sixels <-> Symbols
+    app.handle_key_event(key(KeyCode::Char('m')));
+    match &app.overlay {
+        OverlayMode::ImageViewer { format, .. } => {
+            assert_eq!(*format, initial_format.toggle());
+            assert!(matches!(
+                format,
+                ImageRenderFormat::Sixels | ImageRenderFormat::Symbols
+            ));
+        }
+        other => panic!("Expected OverlayMode::ImageViewer after toggle, got {other:?}"),
+    }
+
+    // Pressing Esc closes the overlay cleanly
+    app.handle_key_event(key(KeyCode::Esc));
+    assert_eq!(app.overlay, OverlayMode::None);
+}

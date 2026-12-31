@@ -120,7 +120,7 @@ Website: https://github.com/Az-kijitra/tuif
 
 [主なキー操作 / Keybindings]
   h / j / k / l      カーソル移動 (← ↓ ↑ →)
-  Enter              フォルダを開く / ファイルを内蔵ビューアで表示
+  Enter              フォルダを開く / テキスト・Markdown・画像を内蔵ビューアで表示
   o                  Windows の既定のアプリで開く
   e                  スクリプト実行 (.ps1 / .bat / .cmd / .py、非管理者/管理者選択)
   Backspace          親フォルダへ
@@ -132,6 +132,9 @@ Website: https://github.com/Az-kijitra/tuif
   ;  または F9       アクションメニュー
   F10                メニューバー
   q                  終了 (Ctrl+Q: 終了してそのフォルダへ cd)
+
+  ※ 画像表示を使う場合は Chafa をインストールしてください:
+     winget install hpjansson.Chafa
 
 [アンインストール / Uninstallation]
   解凍先フォルダの uninstall.bat をダブルクリックして実行します。

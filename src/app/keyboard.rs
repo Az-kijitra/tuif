@@ -155,6 +155,7 @@ impl AppState {
                 self.overlay_key_menubar(ev, cat_idx, item_idx)
             }
             overlay @ OverlayMode::Viewer { .. } => self.overlay_key_viewer(ev, overlay),
+            OverlayMode::ImageViewer { .. } => self.overlay_key_image_viewer(ev),
             OverlayMode::PasswordPrompt {
                 profile_id,
                 title,

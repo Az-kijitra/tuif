@@ -66,6 +66,14 @@ route_viewer = true
 route_editors = true
 route_scripts = true
 
+[viewer]
+# Image preview via chafa.exe: "auto" (Sixel on Windows Terminal, Symbols elsewhere), "sixel", "symbols", "off"
+image_protocol = "auto"
+# Maximum image file size to preview (MiB, 1-512)
+max_image_mb = 50
+# Optional explicit path to chafa.exe (auto-detected from PATH / winget / scoop if empty)
+chafa_path = ""
+
 # Override individual colors on top of the theme.
 # Values: color names ("cyan", "dark_gray", ...), 256-color index ("0"-"255"), or "#RRGGBB".
 # [colors]

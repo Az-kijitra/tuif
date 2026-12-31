@@ -3,7 +3,7 @@
 
 use std::env;
 use std::fs;
-use std::io::{self, stdout};
+use std::io::{self, stdout, Write};
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -213,6 +213,11 @@ fn main() -> io::Result<()> {
         app.poll_background_operation();
         app.poll_active_transfer();
         app.poll_pane_events();
+        app.poll_image_render();
+
+        if app.take_sixel_needs_clear() {
+            terminal.clear()?;
+        }
 
         let visible_area = terminal_viewport::visible_area()?;
         if visible_area != viewport {
@@ -221,6 +226,14 @@ fn main() -> io::Result<()> {
         }
         app.update_viewport_size(viewport.width, viewport.height);
         terminal.draw(|frame| tui::draw(frame, &app))?;
+
+        if let Some((inner, generation, sixel_bytes)) = app.pending_sixel_to_paint(viewport) {
+            let mut out = stdout();
+            crossterm::execute!(out, crossterm::cursor::MoveTo(inner.x, inner.y))?;
+            out.write_all(sixel_bytes)?;
+            out.flush()?;
+            app.mark_sixel_painted(inner, generation);
+        }
 
         // Check if an external CUI tool (`pwsh`, `nvim`, `lazygit`, `bat`) was requested
         if let Some(launch) = app.pending_launch.take() {

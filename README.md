@@ -93,7 +93,10 @@ tuif は単体で動きます。次のツールを入れると、ファジー検
 winget install junegunn.fzf            # ファジー検索
 winget install BurntSushi.ripgrep.MSVC # 全文検索
 winget install sharkdp.bat             # ビューアのシンタックスハイライト
+winget install hpjansson.Chafa         # 画像ビューア（Sixel 写真画質 / Symbols 表示）
 ```
+
+> **画像表示（Chafa）について**: `winget install hpjansson.Chafa`（または `scoop install chafa`）を実行して新しいターミナルを開き直すと、`Enter` や WT 分割ペインで画像を表示できます。Windows Terminal v1.22 以上では Sixel により写真画質で描画されます（詳細は [ユーザーマニュアル 1.1](docs/user_manual.md#11-画像表示用ツール-chafa-の導入手順) を参照）。
 
 Markdown のプレビュー表示には `leaf` を使います（導入方法は [ユーザーマニュアル](docs/user_manual.md) を参照）。
 
@@ -106,8 +109,8 @@ Markdown のプレビュー表示には `leaf` を使います（導入方法は
 - **Vim 風のキー操作**: `h` `j` `k` `l` で移動、`gg` / `G` で先頭 / 末尾、`/` でインクリメンタル検索（正規表現にも切り替え可能）。
 - **マウス操作**: クリック、`Ctrl` / `Shift` + クリックでの複数選択、ダブルクリック、右クリックメニュー、ホイール。Drives / Tree と Files の境界は左右にドラッグして幅を変更できます。
 - **高速ファイル操作**: `y` コピー / `x` 切り取り / `p` 貼り付け / `r` リネーム / `a` 新規ファイル / `A` 新規フォルダ。Rust 並列コピー＋Win32 `CopyFileExW`（非バッファ I/O）と、大規模転送時の `robocopy` / `FastCopy` 自動切替（`[transfer] backend = "auto"`）に対応。`Esc` で即時中断、同名ファイルは衝突解決ダイアログを表示します。
-- **Windows Terminal 分割ペイン連携**: `Ctrl+\`（または `tuif --split`、既存右ペインで `tfp`）でコンパニオンペインを接続し、ビューア（`Enter` / `Alt+P` ライブプレビュー）・エディタ（`nvim` 等）・非管理者スクリプト実行結果を別ペインへ統合表示します（左ペインから `Alt+J`/`Alt+K` でスクロール可能、`tuif` 終了時に自動クローズ）。
-- **内蔵ビューア**: `Enter` でテキスト / ソースコード / Markdown を表示します。ビューア内でも検索できます（`/` `n` `N`）。
+- **内蔵ビューア（テキスト・Markdown・画像）**: `Enter` でテキスト / ソースコード / Markdown（ビューア内検索 `/` `n` `N` 対応）および画像（`chafa` による Sixel 写真画質 / Symbols 表示、`m` で切替）を表示します。
+- **Windows Terminal 分割ペイン連携**: `Ctrl+\`（または `tuif --split`、既存右ペインで `tfp`）でコンパニオンペインを接続し、ビューア（テキスト・画像、`Alt+P` ライブプレビュー対応）・エディタ（`nvim` 等）・非管理者スクリプト実行結果を別ペインへ統合表示します（左ペインから `Alt+J`/`Alt+K` でスクロール可能、`tuif` 終了時に自動クローズ）。
 - **ZIP**: `z` で圧縮、`Z` で展開。
 - **SFTP**: `Ctrl+S` で接続マネージャーを開きます。ホスト鍵は初回接続時に確認して保存し（TOFU）、パスワードは Windows 資格情報マネージャーに保存します。
 - **外部ツール連携・スクリプト実行**: fzf / ripgrep / bat / Neovim / Lazygit / VS Code / pwsh を起動できます。`.ps1` / `.bat` / `.cmd` / `.py` は `e` キーや右クリックメニューから**非管理者／管理者権限（UAC）を選んで実行**できます。任意のアプリを `config.toml` でキーに割り当てることもできます。
@@ -204,6 +207,20 @@ Get-ChildItem -Recurse | Unblock-File
 <summary>アイコンが「□」や「?」になる</summary>
 
 ターミナルのフォントが Nerd Font ではありません。[Nerd Font](https://www.nerdfonts.com/) を入れてターミナルのフォントに設定するか、`config.toml` の `[layout]` で `icons = "unicode"`（絵文字）または `icons = "ascii"` に変更してください。
+</details>
+
+<details>
+<summary>画像が表示されない（<code>chafa.exe not found</code>）</summary>
+
+画像ビューアには外部ツール [Chafa](https://github.com/hpjansson/chafa) が必要です。PowerShell で以下を実行してから、新しい Windows Terminal ウィンドウを開き直してください。
+
+```powershell
+winget install hpjansson.Chafa
+# または Scoop をお使いの場合:
+scoop install chafa
+```
+
+Windows Terminal v1.22 以上では自動的に Sixel（写真画質）で表示されます。表示中に `m` を押すと Symbols（文字アート）表示へ切り替えられます。手動配置した `chafa.exe` を使う場合は、`tuif --config` で `[viewer]` に `chafa_path = "C:\\path\\to\\chafa.exe"` を指定してください。
 </details>
 
 <details>

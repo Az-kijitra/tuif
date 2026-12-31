@@ -282,6 +282,50 @@ impl Default for PaneConfig {
     }
 }
 
+/// Image preview protocol configured in `[viewer]` of `config.toml` (powered by `chafa.exe`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ImageProtocol {
+    /// Use Sixel on Windows Terminal (`WT_SESSION`), Symbols elsewhere.
+    #[default]
+    Auto,
+    /// Force Sixel graphics (`chafa --format=sixels`).
+    Sixel,
+    /// Force Unicode/ANSI symbols (`chafa --format=symbols`).
+    Symbols,
+    /// Disable built-in image preview.
+    Off,
+}
+
+impl ImageProtocol {
+    pub fn parse(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "auto" => Self::Auto,
+            "sixel" | "sixels" => Self::Sixel,
+            "symbol" | "symbols" | "ansi" => Self::Symbols,
+            "off" | "none" | "false" => Self::Off,
+            _ => Self::Auto,
+        }
+    }
+}
+
+/// Built-in image viewer options configured in `[viewer]` of `config.toml`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ViewerConfig {
+    pub image_protocol: ImageProtocol,
+    pub max_image_mb: u64,
+    pub chafa_path: Option<String>,
+}
+
+impl Default for ViewerConfig {
+    fn default() -> Self {
+        Self {
+            image_protocol: ImageProtocol::Auto,
+            max_image_mb: 50,
+            chafa_path: None,
+        }
+    }
+}
+
 /// One `[[external_apps]]` entry as written in `config.toml`, before key-chord validation
 /// (that happens in `external_apps::merge_user_apps`).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -304,6 +348,7 @@ pub struct ConfigTomlLoadResult {
     pub layout: LayoutConfig,
     pub transfer: TransferConfig,
     pub pane: PaneConfig,
+    pub viewer: ViewerConfig,
     pub external_apps: Vec<RawExternalApp>,
     /// Human-readable notes about `[[external_apps]]` entries that were skipped.
     pub external_apps_errors: Vec<String>,
@@ -319,6 +364,7 @@ impl Default for ConfigTomlLoadResult {
             layout: LayoutConfig::default(),
             transfer: TransferConfig::default(),
             pane: PaneConfig::default(),
+            viewer: ViewerConfig::default(),
             external_apps: Vec::new(),
             external_apps_errors: Vec::new(),
         }
@@ -342,6 +388,7 @@ fn whole_file_failure(message: String, line: Option<u32>) -> ConfigTomlLoadResul
         layout: LayoutConfig::default(),
         transfer: TransferConfig::default(),
         pane: PaneConfig::default(),
+        viewer: ViewerConfig::default(),
         external_apps: Vec::new(),
         external_apps_errors: Vec::new(),
     }
@@ -623,6 +670,24 @@ pub fn load(path: &Path) -> ConfigTomlLoadResult {
         }
     }
 
+    let mut viewer = ViewerConfig::default();
+    if let Some(toml::Value::Table(v_table)) = table.get("viewer") {
+        if let Some(toml::Value::String(s)) = v_table.get("image_protocol") {
+            viewer.image_protocol = ImageProtocol::parse(s);
+        }
+        if let Some(toml::Value::Integer(i)) = v_table.get("max_image_mb") {
+            if (1..=512).contains(i) {
+                viewer.max_image_mb = *i as u64;
+            }
+        }
+        if let Some(toml::Value::String(s)) = v_table.get("chafa_path") {
+            let trimmed = s.trim();
+            if !trimmed.is_empty() {
+                viewer.chafa_path = Some(trimmed.to_string());
+            }
+        }
+    }
+
     let keymap = match (table.get("input_keymap_custom"), table.get("keymap")) {
         (None, None) => KeymapRawLoadResult::default(),
         (legacy, modern) => {
@@ -690,6 +755,7 @@ pub fn load(path: &Path) -> ConfigTomlLoadResult {
         layout,
         transfer,
         pane,
+        viewer,
         external_apps,
         external_apps_errors,
     }
@@ -1172,6 +1238,29 @@ route_scripts = true
         assert!(r.pane.route_viewer);
         assert!(!r.pane.route_editors);
         assert!(r.pane.route_scripts);
+    }
+
+    #[test]
+    fn loads_viewer_config_with_chafa_defaults() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        fs::write(&path, "").unwrap();
+        let def = load(&path);
+        assert_eq!(def.viewer.image_protocol, ImageProtocol::Auto);
+        assert_eq!(def.viewer.max_image_mb, 50);
+        assert_eq!(def.viewer.chafa_path, None);
+
+        let custom = r#"
+[viewer]
+image_protocol = "symbols"
+max_image_mb = 100
+chafa_path = "C:\\Tools\\chafa.exe"
+"#;
+        fs::write(&path, custom).unwrap();
+        let r = load(&path);
+        assert_eq!(r.viewer.image_protocol, ImageProtocol::Symbols);
+        assert_eq!(r.viewer.max_image_mb, 100);
+        assert_eq!(r.viewer.chafa_path.as_deref(), Some(r"C:\Tools\chafa.exe"));
     }
 
     #[test]

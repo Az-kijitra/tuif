@@ -49,6 +49,7 @@ mod tests {
         assert_eq!(loaded.layout, config_toml::LayoutConfig::default());
         assert_eq!(loaded.transfer, config_toml::TransferConfig::default());
         assert_eq!(loaded.pane, config_toml::PaneConfig::default());
+        assert_eq!(loaded.viewer, config_toml::ViewerConfig::default());
         assert_eq!(loaded.layout.icons, IconTheme::Nerd);
     }
 
@@ -63,6 +64,7 @@ mod tests {
             "layout",
             "transfer",
             "pane",
+            "viewer",
             "colors",
             "keymap",
             "external_apps",
@@ -129,6 +131,13 @@ mod tests {
             assert!(
                 known_pane.contains(&key.as_str()),
                 "unknown [pane] key: {key}"
+            );
+        }
+        let known_viewer = ["image_protocol", "max_image_mb", "chafa_path"];
+        for key in table["viewer"].as_table().unwrap().keys() {
+            assert!(
+                known_viewer.contains(&key.as_str()),
+                "unknown [viewer] key: {key}"
             );
         }
     }

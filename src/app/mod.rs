@@ -30,6 +30,7 @@ mod actions;
 mod background;
 mod connection_keys;
 mod delete_confirmation;
+mod image_viewer;
 mod keyboard;
 mod menus;
 mod mouse;
@@ -68,6 +69,7 @@ impl AppState {
         let mut layout = cfg_load.layout;
         let transfer = cfg_load.transfer;
         let pane = cfg_load.pane;
+        let viewer = cfg_load.viewer;
         let live_preview_enabled = pane.live_preview;
         let pane_host = if pane.mode != crate::config::config_toml::PaneMode::Off && !cfg!(test) {
             crate::pane_ipc::host::PaneHost::start_listening(&pane, 100).ok()
@@ -139,10 +141,16 @@ impl AppState {
             layout,
             transfer,
             pane,
+            viewer,
             pane_host,
             live_preview_enabled,
             last_live_preview_path: None,
             live_preview_dirty_at: None,
+            image_render_rx: None,
+            image_render_cancel: None,
+            image_render_gen: 0,
+            sixel_needs_clear: false,
+            sixel_painted: None,
         };
         app.expand_ancestors_of_current_dir();
         app.reload_dir();

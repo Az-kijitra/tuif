@@ -1,4 +1,4 @@
-# `tuif` ユーザーマニュアル (0.1.2)
+# `tuif` ユーザーマニュアル (0.5.0)
 
 `tuif` は、Windows PowerShell 環境で動作するキーボード主体 (Vim-like) かつ Windows エクスプローラー互換のマウス操作・SFTP リモート接続（WinSCP ライク機能）を備えた CUI/TUI ファイラーです。
 
@@ -7,14 +7,16 @@
 ## 目次
 
 1. [前提・連携ソフトウェアのインストール方法](#1-前提連携ソフトウェアのインストール方法)
+   - [1.1 画像表示用ツール `chafa` の導入手順](#11-画像表示用ツール-chafa-の導入手順)
 2. [設定フォルダーと構成ファイル](#2-設定フォルダーと構成ファイル)
    - [2.1 %APPDATA% の確認・アクセス方法](#21-appdata-の確認アクセス方法)
 3. [画面構成と基本操作](#3-画面構成と基本操作)
    - [3.1 既定のキー割り当て (Vim-like)](#31-既定のキー割り当て-vim-like)
    - [3.2 マウス操作 (Windows エクスプローラー互換)](#32-マウス操作-windows-エクスプローラー互換)
-4. [内蔵ビューア (テキスト・ソースコード・Markdown)](#4-内蔵ビューア-テキストソースコードmarkdown)
+4. [内蔵ビューア (テキスト・ソースコード・Markdown・画像)](#4-内蔵ビューア-テキストソースコードmarkdown画像)
    - [4.1 内蔵ビューア内のキー操作](#41-内蔵ビューア内のキー操作)
    - [4.2 ビューア内検索の使い方](#42-ビューア内検索の使い方)
+   - [4.3 画像ビューア (`chafa` 連携)](#43-画像ビューア-chafa-連携)
 5. [外部 CUI / GUI ツール連携](#5-外部-cui--gui-ツール連携)
    - [5.1 登録済みツール一覧](#51-登録済みツール一覧)
    - [5.2 `fzf` + `ripgrep` による高速ファジー検索・全文検索](#52-fzf--ripgrep-による高速ファジー検索全文検索)
@@ -50,9 +52,40 @@ PowerShell 上で以下のコマンドを実行してインストールできま
 | **fzf (`fzf`)** | ファイル名ファジー検索 (`Ctrl+P`) / 全文検索 (`Ctrl+G`) / フォルダジャンプ (`f`) | `winget install junegunn.fzf` |
 | **ripgrep (`rg`)** | 再帰ファイル列挙およびファイル内容の超高速全文検索 (`Ctrl+P` / `Ctrl+G`) | `winget install BurntSushi.ripgrep.MSVC` |
 | **VSCode (`Code.exe`)** | GUI エディタ起動 (`Ctrl+Alt+O`) | `winget install Microsoft.VisualStudioCode` |
+| **chafa (`chafa`)** | 内蔵・WT 分割ペインでの画像表示（Sixel 写真画質 / Symbols） | `winget install hpjansson.Chafa` |
 | **leaf (`leaf`)** | 内蔵ビューアの Markdown プレビュー表示 | `irm https://leaf.rivolink.mg/install.ps1 \| iex` |
 
 > **補足**: インストール後、`PATH` 環境変数を反映させるために PowerShell を再起動してください（`leaf` は `%LOCALAPPDATA%\Programs\leaf\leaf.exe` にインストールされた場合、`PATH` 再読込前でも `tuif` が自動検出します）。
+
+### 1.1 画像表示用ツール `chafa` の導入手順
+
+`tuif` の画像表示機能（内蔵ビューアおよび Windows Terminal 分割ペイン表示）は、外部ツール **[Chafa](https://github.com/hpjansson/chafa)** を利用します。以下のいずれかの方法で `chafa.exe` を導入してください。
+
+#### 方法 1: WinGet でインストール（推奨）
+```powershell
+winget install hpjansson.Chafa
+```
+
+#### 方法 2: Scoop でインストール
+```powershell
+scoop install chafa
+```
+
+#### 方法 3: 手動で配置する場合
+1. [Chafa の公式サイト / リリースページ](https://github.com/hpjansson/chafa) から Windows 版バイナリ（`chafa.exe`）を入手し、任意のフォルダへ展開します。
+2. 展開先フォルダをユーザー環境変数 `PATH` に追加するか、`tuif --config` で開く `config.toml` にフルパスを指定します：
+   ```toml
+   [viewer]
+   chafa_path = "C:\\Tools\\chafa\\chafa.exe"
+   ```
+
+#### 導入確認と推奨端末
+1. インストール後、**新しい Windows Terminal（PowerShell）ウィンドウを開き**、以下を実行してバージョンが表示されれば準備完了です：
+   ```powershell
+   chafa --version
+   ```
+   （※ `tuif` は `PATH` に加え WinGet のリンクフォルダ `%LOCALAPPDATA%\Microsoft\WinGet\Links\chafa.exe` や Scoop の `%USERPROFILE%\scoop\shims\chafa.exe` も自動探索します）
+2. **写真画質（Sixel）での表示**: **Windows Terminal v1.22 以降** をお使いの場合、`tuif` は自動的に Sixel グラフィックスで鮮明に画像を表示します。Sixel 非対応の端末では自動的に 24-bit TrueColor の文字アート（Symbols）表示へ切り替わります。
 
 ---
 
@@ -62,7 +95,7 @@ PowerShell 上で以下のコマンドを実行してインストールできま
 
 | ファイル | 内容 |
 |---|---|
-| `config.toml` | キー割り当て (`[keymap]` / `[input_keymap_custom]`)、テーマ・配色 (`[theme]` / `[colors]`)、動作・レイアウト (`[general]` / `[layout]`)、外部アプリ定義 (`[[external_apps]]`) |
+| `config.toml` | キー割り当て (`[keymap]` / `[input_keymap_custom]`)、テーマ・配色 (`[theme]` / `[colors]`)、動作・レイアウト (`[general]` / `[layout]`)、高速転送 (`[transfer]`)、WT 分割ペイン (`[pane]`)、画像ビューア (`[viewer]`)、外部アプリ定義 (`[[external_apps]]`) |
 | `navigation.toml` | 訪問履歴 (`history`) とジャンプリスト (`jump_list`) |
 | `ui-state.toml` | ツリー・隠しファイル・サイズ列・更新日時列の表示状態、ソート条件 |
 | `connections.toml` | SFTP 接続プロファイル一覧 (接続先ホスト、ポート、ユーザー名、初期ディレクトリ等) |
@@ -244,9 +277,9 @@ ZIP圧縮・展開も同じ方式で実行し、`Compressing ZIP...` または `
 
 ---
 
-## 4. 内蔵ビューア (テキスト・ソースコード・Markdown)
+## 4. 内蔵ビューア (テキスト・ソースコード・Markdown・画像)
 
-ファイル一覧でテキストファイルや Markdown ファイルにカーソルを合わせて `Enter` を押すと、フルスクリーンの内蔵ビューアが開きます（UTF-8 / UTF-16LE / UTF-16BE / Shift_JIS を自動判別）。
+ファイル一覧でテキストファイル、Markdown ファイル、または画像ファイルにカーソルを合わせて `Enter` を押すと、フルスクリーンの内蔵ビューアが開きます（Windows Terminal 分割ペイン接続中は右ペインへ表示）。テキスト系は UTF-8 / UTF-16LE / UTF-16BE / Shift_JIS を自動判別します。
 
 - **シンタックスハイライト (`bat` 連携)**: `bat` がインストールされている場合、言語に応じたシンタックスハイライトおよび行番号付きで表示されます。
 - **Markdown プレビュー (`leaf` 連携)**: `.md` / `.markdown` ファイルを開いた場合、既定で `leaf --inline` による整形済み Markdown プレビュー (`Viewer [Preview: leaf]`) が表示されます。ビューア内で `p` または `Tab`（または `m`）を押すと、`bat` による生テキスト表示 (`Viewer [Raw: bat]`) と即座に切り替えられます。
@@ -273,6 +306,24 @@ ZIP圧縮・展開も同じ方式で実行し、`Compressing ZIP...` または `
 4. 行番号欄にはマッチ行インジケータ（通常マッチ `●`、現在フォーカス中のマッチ `▶`）が表示されます。
 5. `n` で次のマッチ行、`N` で前のマッチ行へ素早くジャンプできます。
 6. `Esc` を1回押すと検索状態がクリアされ、再度 `Esc` または `q` を押すとビューアを閉じます。
+
+### 4.3 画像ビューア (`chafa` 連携)
+
+`chafa.exe` が導入されている環境では（導入手順は [1.1 画像表示用ツール `chafa` の導入手順](#11-画像表示用ツール-chafa-の導入手順) を参照）、画像ファイル上で `Enter` を押すだけでターミナル内に画像を表示できます。
+
+- **対応フォーマット**: `png`, `jpg`, `jpeg`, `bmp`, `gif`, `webp`, `ico`, `tif`, `tiff`, `svg`, `svgz`, `avif`, `heic`, `heif`
+- **自動プロトコル選択**: Windows Terminal では写真画質の **Sixel (`chafa:sixels`)**、その他の端末では **Symbols (`chafa:symbols`)** を自動選択します。
+- **WT 分割ペイン・ライブプレビュー連携**: `Ctrl+\` / `tuif --split` / `tfp` でコンパニオンペインを接続している場合は右ペインに画像が表示されます。**`Alt+P`** でライブプレビューを ON にすると、左ペインでカーソルを動かすだけで画像も次々と自動切替されます。
+- **リサイズ追従・SFTP 対応**: ウィンドウや分割ペインの幅を変更すると自動で再フィットします。SFTP リモート上の画像も一時フォルダ経由でそのまま表示できます。
+- **サイズ上限**: 既定で **50 MiB** を超える画像は読み込みをスキップします（`[viewer] max_image_mb` で 1〜512 MiB の範囲で変更可能）。
+
+#### 画像ビューア内のキー操作
+
+| 操作 | キー |
+|---|---|
+| Sixel（写真画質） ⇔ Symbols（文字アート）表示切替 | `m` |
+| Windows の既定アプリ（フォト等）で開く | `o` |
+| 画像ビューアを閉じる | `Esc` / `q` / 右クリック |
 
 ---
 
@@ -324,7 +375,7 @@ Windows Terminal 上で `tuif` を使用している場合、コンパニオン�
   2. **起動時から分割する**: `tuif --split`（または `tf --split`）で起動します。
   3. **すでに分割済みの右ペインを接続する**: 左ペインで `tuif` を起動した状態で、右ペインで **`tfp`**（または `tuif --pane`）を実行すると自動接続されます。
 - **接続中の動作**:
-  - **内蔵ビューア (`Enter`)**: 右ペインに `leaf` / `bat` / テキストを表示します（フォーカスは左ペインのまま維持）。左ペインから **`Alt+J` / `Alt+K`** で右ペインを直接スクロールでき、**`Alt+P`** でカーソル移動に連動したライブプレビューを ON/OFF できます。
+  - **内蔵ビューア (`Enter`)**: 右ペインにテキスト・Markdown（`leaf` / `bat`）および画像（`chafa` による Sixel 写真画質 / Symbols、`png`/`jpg`/`webp`/`gif`/`bmp`/`svg`/`avif`/`heic` 等）を表示します（フォーカスは左ペインのまま維持）。左ペインから **`Alt+J` / `Alt+K`** で右ペインを直接スクロールでき、**`Alt+P`** でカーソル移動に連動したライブプレビュー（テキスト・画像両対応）を ON/OFF できます。画像表示中は `m` で Sixel ⇔ Symbols を切替可能です。
   - **CUI エディタ / シェル (`Ctrl+Alt+V` `nvim`、`Ctrl+Alt+C` `pwsh` 等)**: 右ペインで起動して自動で右ペインへフォーカス移動し、終了すると自動で左の `tuif` へフォーカスが戻ります（編集中は左からのビューア要求で強制終了されないよう保護されます）。
   - **スクリプト実行 (`e` → 非管理者)**: `.ps1` / `.bat` / `.cmd` / `.py` の標準出力・標準エラーを右ペインへリアルタイム表示し、終了後もスクロール可能なログとして保持します（管理者 UAC は Windows の仕様上、別ウィンドウで起動します）。
   - **テーマ・プロファイル同期**: 右ペインには `config.toml` のテーマ設定および現在の Windows Terminal プロファイル（`WT_PROFILE_ID`）が引き継がれます。
@@ -571,6 +622,18 @@ ZIP作成では既存の出力ファイルを上書きしません。同名のZI
 ### Q. 日本語を含むファイル名が文字化けする
 - `tuif` は UTF-8 を標準として送受信を行います。Linux サーバー側のロケールが UTF-8（例: `ja_JP.UTF-8` や `C.UTF-8`）に設定されていることを推奨します。
 
+### Q. 画像を開くと `chafa.exe not found` と表示される
+- 画像表示には外部ツール `chafa` が必要です。PowerShell で `winget install hpjansson.Chafa`（または `scoop install chafa`）を実行したあと、**新しい Windows Terminal ウィンドウを開き直して** `tuif` を起動してください。
+- 手動配置した `chafa.exe` を使う場合は、`tuif --config` で `[viewer]` に `chafa_path = "C:\\path\\to\\chafa.exe"` を指定してください。
+
+### Q. 画像が崩れる／Sixel 非対応の端末を使っている
+- 画像表示中に **`m`** キーを押すと、端末を選ばない 24-bit TrueColor の Symbols 表示へ切り替えられます。
+- 常に Symbols 表示を使いたい場合は、`config.toml` に `[viewer]` の `image_protocol = "symbols"` を設定してください。
+
+### Q. Windows Terminal の分割ペインが開かない／`Ctrl+\` が反応しない
+- 分割ペイン連携は **Windows Terminal**（環境変数 `WT_SESSION` が存在する環境）専用です。従来の Windows コンソールや VS Code 内蔵ターミナルでは自動的に同一ペイン動作へフォールバックします。
+- JIS キーボード等で `Ctrl+\` が押しにくい／端末側で横取りされる場合は、`tuif --config` の `[keymap]` で任意のキー（例: `toggle_split_pane = "F8"` や `"Alt+S"`）へ変更するか、`tuif --split` / 右ペインでの `tfp` をご利用ください。
+
 ---
 
 ## 9. テーマ・配色のカスタマイズ (`config.toml`)
@@ -665,9 +728,27 @@ live_preview = false         # カーソル移動に連動した自動プレビ�
 route_viewer = true          # Enter (内蔵ビューア) をコンパニオンペインに表示
 route_editors = true         # CUI エディタ (nvim 等) をコンパニオンペインで起動（終了後フォーカス自動復帰）
 route_scripts = true         # 非管理者スクリプト実行結果をコンパニオンペインに表示
+
+# 画像ビューア ([viewer])
+[viewer]
+image_protocol = "auto"      # "auto" (WTではSixel、その他はSymbols), "sixel", "symbols", "off"
+max_image_mb = 50            # 表示を許可する最大画像サイズ (MiB, 1〜512)
+chafa_path = ""              # chafa.exe の明示パス（空なら PATH / WinGet / Scoop から自動検出）
 ```
 
 ### 設定項目の詳細
+
+- **`[transfer]`（高速ファイル転送）**:
+  - `backend`: `"auto"`（既定：通常は内蔵並列＋`CopyFileExW`、閾値超えで外部バックエンドへ自動切替）、`"native"`、`"robocopy"`、`"fastcopy"`。
+  - `auto_external_backend`: `backend = "auto"` 時に切り替える外部ツール（`"robocopy"` 既定 / `"fastcopy"`）。
+  - `threads` / `unbuffered_threshold_mb`: 並列スレッド数（1〜32）と非バッファ I/O を有効にするファイルサイズ閾値（MiB）。
+- **`[pane]`（Windows Terminal 分割ペイン連携）**:
+  - `mode`: `"manual"`（既定：`Ctrl+\` / `--split` / `tfp` 時のみ使用）、`"auto"`（初回操作で自動分割）、`"off"`。
+  - `direction` / `size_percent`: 分割方向（`"vertical"` / `"horizontal"` / `"auto"`）とコンパニオンペインの面積比（20〜80%）。
+  - `close_on_exit` / `live_preview`: `tuif` 終了時の自動クローズ設定と、`Alt+P` ライブプレビューの初期値。
+- **`[viewer]`（画像ビューア）**:
+  - `image_protocol`: `"auto"`（既定：WT では Sixel、それ以外は Symbols）、`"sixel"`、`"symbols"`、`"off"`。
+  - `max_image_mb` / `chafa_path`: 読み込み上限サイズ（MiB）および `chafa.exe` の明示パス。
 
 - **`icons`**:
   ファイル一覧およびツリーペインのアイコン表示形式を指定します。
@@ -843,7 +924,15 @@ route_editors = true         # CUI エディタを右ペインへ送る
 route_scripts = true         # 非管理者スクリプト実行を右ペインへ送る
 
 # --------------------------------------------------------
-# 7. 外部ツール連携 ([[external_apps]])
+# 7. 画像ビューア ([viewer])
+# --------------------------------------------------------
+[viewer]
+image_protocol = "auto"      # "auto" (WTではSixel、その他はSymbols), "sixel", "symbols", "off"
+max_image_mb = 50            # 表示を許可する最大画像サイズ (MiB, 1〜512)
+chafa_path = ""              # chafa.exe の明示パス（空なら PATH / WinGet / Scoop から自動検出）
+
+# --------------------------------------------------------
+# 8. 外部ツール連携 ([[external_apps]])
 # --------------------------------------------------------
 [[external_apps]]
 name = "Neovim"

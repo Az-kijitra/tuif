@@ -6,7 +6,7 @@
 //! 3. Live-streaming script runner (`.ps1` / `.bat` / `.cmd`) preserving scrollable output.
 //! 4. Interactive shell (`pwsh`) returning to idle on `exit`.
 
-use std::io::{self, stdout, BufRead, BufReader};
+use std::io::{self, stdout, BufRead, BufReader, Write};
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -20,17 +20,22 @@ use crossterm::terminal::{
     disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen,
 };
 use ratatui::backend::CrosstermBackend;
-use ratatui::layout::{Constraint, Direction, Layout};
+use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph};
 use ratatui::Terminal;
 
+use crate::config::config_toml::ViewerConfig;
 use crate::config::{config_toml, paths};
 use crate::external_apps::{resolve_powershell_executable, spawn_cui_blocking};
 use crate::pane_ipc::protocol::{read_frame, write_frame, PaneCommand, PaneEvent};
 use crate::pane_ipc::wt::{read_session_file, wt_move_focus};
 use crate::theme::Theme;
+use crate::viewer::image::{
+    format_image_size, is_previewable_image, render_image_with_chafa, resolve_effective_format,
+    ImageRenderFormat, RenderedImage,
+};
 use crate::viewer::{classify, highlight, text};
 
 const MAX_SCRIPT_LOG_LINES: usize = 20_000;
@@ -45,6 +50,17 @@ enum WorkerView {
         preview_lines: Option<Vec<String>>,
         scroll_y: usize,
         scroll_x: usize,
+    },
+    Image {
+        path: PathBuf,
+        title: String,
+        format: ImageRenderFormat,
+        file_size: u64,
+        rendered: Option<RenderedImage>,
+        error: Option<String>,
+        render_cols: u16,
+        render_rows: u16,
+        generation: u64,
     },
     Script {
         title: String,
@@ -164,15 +180,21 @@ pub fn run_pane_worker(endpoint: Option<&str>) -> io::Result<()> {
     let backend = CrosstermBackend::new(out);
     let mut terminal = Terminal::new(backend)?;
 
-    let theme = paths::config_path()
+    let loaded_cfg = paths::config_path()
         .ok()
-        .map(|p| config_toml::load(&p).theme)
+        .map(|p| config_toml::load(&p))
         .unwrap_or_default();
+    let theme = loaded_cfg.theme;
+    let viewer_cfg = loaded_cfg.viewer;
 
     let mut view = WorkerView::Idle;
+    let mut img_mgr = WorkerImageManager::default();
     let mut should_exit = false;
 
     while !should_exit {
+        // Poll async `chafa` image render completion and terminal resize refit.
+        img_mgr.poll(&mut view, &terminal, &viewer_cfg);
+
         // Check if a running script just finished and notify the host once.
         if let WorkerView::Script {
             ref title,
@@ -208,6 +230,7 @@ pub fn run_pane_worker(endpoint: Option<&str>) -> io::Result<()> {
                 PaneCommand::HelloAck { .. } => {}
                 PaneCommand::Shutdown => {
                     cancel_if_running(&view);
+                    img_mgr.cancel_and_mark_clear();
                     should_exit = true;
                     break;
                 }
@@ -224,11 +247,31 @@ pub fn run_pane_worker(endpoint: Option<&str>) -> io::Result<()> {
                         );
                         continue;
                     }
+                    let target_path = PathBuf::from(&path);
+                    if is_previewable_image(&target_path) {
+                        let Some(fmt) = resolve_effective_format(viewer_cfg.image_protocol) else {
+                            send_event(
+                                &writer,
+                                &PaneEvent::ViewFailed {
+                                    message: "Image preview is disabled in config.toml".to_string(),
+                                },
+                            );
+                            continue;
+                        };
+                        let (cols, rows) = worker_image_inner_size(&terminal);
+                        let (title, new_view) =
+                            img_mgr.start_render(target_path, fmt, cols, rows, &viewer_cfg);
+                        view = new_view;
+                        send_event(&writer, &PaneEvent::ViewOpened { title });
+                        continue;
+                    }
+
+                    img_mgr.cancel_and_mark_clear();
                     let width = terminal
                         .size()
                         .map(|s| s.width.saturating_sub(6).max(40) as usize)
                         .unwrap_or(80);
-                    match load_viewer_state(Path::new(&path), width) {
+                    match load_viewer_state(&target_path, width) {
                         Ok((title, new_view)) => {
                             view = new_view;
                             send_event(&writer, &PaneEvent::ViewOpened { title });
@@ -243,6 +286,20 @@ pub fn run_pane_worker(endpoint: Option<&str>) -> io::Result<()> {
                     delta_x,
                     toggle_preview,
                 } => {
+                    if toggle_preview {
+                        if let WorkerView::Image {
+                            ref path, format, ..
+                        } = view
+                        {
+                            let p = path.clone();
+                            let next_fmt = format.toggle();
+                            let (cols, rows) = worker_image_inner_size(&terminal);
+                            let (_, new_view) =
+                                img_mgr.start_render(p, next_fmt, cols, rows, &viewer_cfg);
+                            view = new_view;
+                            continue;
+                        }
+                    }
                     apply_scroll(&mut view, delta_y, delta_x, toggle_preview);
                 }
                 PaneCommand::RunScript {
@@ -260,6 +317,7 @@ pub fn run_pane_worker(endpoint: Option<&str>) -> io::Result<()> {
                         );
                         continue;
                     }
+                    img_mgr.cancel_and_mark_clear();
                     view = start_streaming_script(title.clone(), exe, args, working_dir);
                     send_event(&writer, &PaneEvent::ScriptStarted { title });
                 }
@@ -271,6 +329,7 @@ pub fn run_pane_worker(endpoint: Option<&str>) -> io::Result<()> {
                     return_focus_direction,
                 } => {
                     cancel_if_running(&view);
+                    img_mgr.cancel_and_mark_clear();
                     if let Ok(mut guard) = busy_reason.lock() {
                         *guard = Some(format!("editing with {app_name}"));
                     }
@@ -304,6 +363,7 @@ pub fn run_pane_worker(endpoint: Option<&str>) -> io::Result<()> {
                     return_focus_direction,
                 } => {
                     cancel_if_running(&view);
+                    img_mgr.cancel_and_mark_clear();
                     if let Ok(mut guard) = busy_reason.lock() {
                         *guard = Some("interactive shell".to_string());
                     }
@@ -333,7 +393,19 @@ pub fn run_pane_worker(endpoint: Option<&str>) -> io::Result<()> {
             break;
         }
 
-        terminal.draw(|frame| draw_worker(frame, &mut view, &theme))?;
+        if img_mgr.take_needs_clear() {
+            terminal.clear()?;
+        }
+        let sixel_painted = img_mgr.sixel_painted;
+        terminal.draw(|frame| draw_worker(frame, &mut view, &theme, sixel_painted))?;
+
+        if let Some((inner, generation, bytes)) = img_mgr.pending_sixel(&view, &terminal) {
+            let mut out = stdout();
+            execute!(out, crossterm::cursor::MoveTo(inner.x, inner.y))?;
+            out.write_all(bytes)?;
+            out.flush()?;
+            img_mgr.sixel_painted = Some((inner, generation));
+        }
 
         if event::poll(Duration::from_millis(50))? {
             if let Event::Key(key) = event::read()? {
@@ -380,7 +452,19 @@ pub fn run_pane_worker(endpoint: Option<&str>) -> io::Result<()> {
                             apply_scroll(&mut view, 0, -4, false);
                         }
                         (KeyCode::Char('m'), KeyModifiers::NONE) => {
-                            apply_scroll(&mut view, 0, 0, true);
+                            if let WorkerView::Image {
+                                ref path, format, ..
+                            } = view
+                            {
+                                let p = path.clone();
+                                let next_fmt = format.toggle();
+                                let (cols, rows) = worker_image_inner_size(&terminal);
+                                let (_, new_view) =
+                                    img_mgr.start_render(p, next_fmt, cols, rows, &viewer_cfg);
+                                view = new_view;
+                            } else {
+                                apply_scroll(&mut view, 0, 0, true);
+                            }
                         }
                         _ => {}
                     }
@@ -568,7 +652,7 @@ fn push_log_line(lines: &Arc<Mutex<Vec<String>>>, line: String) {
 
 fn apply_scroll(view: &mut WorkerView, delta_y: i32, delta_x: i32, toggle_preview: bool) {
     match view {
-        WorkerView::Idle => {}
+        WorkerView::Idle | WorkerView::Image { .. } => {}
         WorkerView::Viewer {
             is_markdown,
             preview_mode,
@@ -622,7 +706,188 @@ fn apply_signed_delta(current: usize, delta: i32) -> usize {
     }
 }
 
-fn draw_worker(frame: &mut ratatui::Frame, view: &mut WorkerView, theme: &Theme) {
+struct WorkerImageDone {
+    generation: u64,
+    result: Result<(RenderedImage, u64), String>,
+}
+
+#[derive(Default)]
+struct WorkerImageManager {
+    rx: Option<mpsc::Receiver<WorkerImageDone>>,
+    cancel: Option<Arc<AtomicBool>>,
+    generation: u64,
+    sixel_painted: Option<(Rect, u64)>,
+    needs_clear: bool,
+}
+
+fn worker_image_inner_rect(width: u16, height: u16) -> Rect {
+    Rect {
+        x: 1,
+        y: 1,
+        width: width.saturating_sub(2).max(1),
+        height: height.saturating_sub(3).max(1),
+    }
+}
+
+fn worker_image_inner_size(terminal: &Terminal<CrosstermBackend<io::Stdout>>) -> (u16, u16) {
+    terminal
+        .size()
+        .map(|s| {
+            let r = worker_image_inner_rect(s.width, s.height);
+            (r.width, r.height)
+        })
+        .unwrap_or((78, 22))
+}
+
+impl WorkerImageManager {
+    fn cancel_and_mark_clear(&mut self) {
+        if let Some(c) = self.cancel.take() {
+            c.store(true, Ordering::Relaxed);
+        }
+        self.rx = None;
+        if self.sixel_painted.is_some() {
+            self.sixel_painted = None;
+            self.needs_clear = true;
+        }
+    }
+
+    fn take_needs_clear(&mut self) -> bool {
+        let f = self.needs_clear;
+        self.needs_clear = false;
+        f
+    }
+
+    fn start_render(
+        &mut self,
+        path: PathBuf,
+        format: ImageRenderFormat,
+        cols: u16,
+        rows: u16,
+        viewer_cfg: &ViewerConfig,
+    ) -> (String, WorkerView) {
+        self.cancel_and_mark_clear();
+        self.generation = self.generation.wrapping_add(1);
+        let generation = self.generation;
+        let title = path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("Image")
+            .to_string();
+        let file_size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+
+        let cancel_flag = Arc::new(AtomicBool::new(false));
+        let bg_cancel = Arc::clone(&cancel_flag);
+        let cfg = viewer_cfg.clone();
+        let bg_path = path.clone();
+        let (tx, rx) = mpsc::channel();
+        self.cancel = Some(cancel_flag);
+        self.rx = Some(rx);
+
+        std::thread::spawn(move || {
+            let result = render_image_with_chafa(&bg_path, cols, rows, format, &cfg, &bg_cancel);
+            let _ = tx.send(WorkerImageDone { generation, result });
+        });
+
+        let view = WorkerView::Image {
+            path,
+            title: title.clone(),
+            format,
+            file_size,
+            rendered: None,
+            error: None,
+            render_cols: cols,
+            render_rows: rows,
+            generation,
+        };
+        (title, view)
+    }
+
+    fn poll(
+        &mut self,
+        view: &mut WorkerView,
+        terminal: &Terminal<CrosstermBackend<io::Stdout>>,
+        viewer_cfg: &ViewerConfig,
+    ) {
+        if let Some(rx) = &self.rx {
+            if let Ok(done) = rx.try_recv() {
+                self.rx = None;
+                self.cancel = None;
+                if let WorkerView::Image {
+                    ref mut rendered,
+                    ref mut error,
+                    ref mut file_size,
+                    generation,
+                    ..
+                } = view
+                {
+                    if *generation == done.generation {
+                        match done.result {
+                            Ok((img, sz)) => {
+                                *file_size = sz;
+                                *rendered = Some(img);
+                                *error = None;
+                            }
+                            Err(msg) => {
+                                *rendered = None;
+                                *error = Some(msg);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        let resize_req = if let WorkerView::Image {
+            ref path,
+            format,
+            render_cols,
+            render_rows,
+            ..
+        } = view
+        {
+            let (cols, rows) = worker_image_inner_size(terminal);
+            if cols != *render_cols || rows != *render_rows {
+                Some((path.clone(), *format, cols, rows))
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        if let Some((path, format, cols, rows)) = resize_req {
+            let (_, new_view) = self.start_render(path, format, cols, rows, viewer_cfg);
+            *view = new_view;
+        }
+    }
+
+    fn pending_sixel<'a>(
+        &self,
+        view: &'a WorkerView,
+        terminal: &Terminal<CrosstermBackend<io::Stdout>>,
+    ) -> Option<(Rect, u64, &'a [u8])> {
+        let WorkerView::Image {
+            rendered: Some(RenderedImage::Sixels(ref bytes)),
+            generation,
+            ..
+        } = view
+        else {
+            return None;
+        };
+        let size = terminal.size().ok()?;
+        let inner = worker_image_inner_rect(size.width, size.height);
+        if self.sixel_painted == Some((inner, *generation)) {
+            return None;
+        }
+        Some((inner, *generation, bytes.as_slice()))
+    }
+}
+
+fn draw_worker(
+    frame: &mut ratatui::Frame,
+    view: &mut WorkerView,
+    theme: &Theme,
+    sixel_painted: Option<(Rect, u64)>,
+) {
     let area = frame.area();
     if theme.bg != Color::Reset {
         frame.render_widget(Block::default().style(Style::default().bg(theme.bg)), area);
@@ -651,7 +916,7 @@ fn draw_worker(frame: &mut ratatui::Frame, view: &mut WorkerView, theme: &Theme)
                 )),
                 Line::from(""),
                 Line::from("  Operate in the tuif pane to display:"),
-                Line::from("   • Enter         : File viewer (leaf / bat / text)"),
+                Line::from("   • Enter         : File & image viewer (leaf / bat / chafa)"),
                 Line::from("   • e             : Run .ps1 / .bat / .cmd / .py script output"),
                 Line::from("   • Ctrl+Alt+V    : Open Neovim here (auto-returns focus)"),
                 Line::from("   • Alt+J / Alt+K : Scroll this pane from tuif"),
@@ -727,6 +992,81 @@ fn draw_worker(frame: &mut ratatui::Frame, view: &mut WorkerView, theme: &Theme)
                 " j/k:Scroll | h/l:Pan | PgUp/PgDn{md_hint} | q:Close"
             ))
             .style(status_style);
+            frame.render_widget(status, chunks[1]);
+        }
+        WorkerView::Image {
+            title,
+            format,
+            file_size,
+            rendered,
+            error,
+            generation,
+            ..
+        } => {
+            let size_str = format_image_size(*file_size);
+            let state_tag = if error.is_some() {
+                "Error"
+            } else if rendered.is_none() {
+                "Loading..."
+            } else {
+                format.label()
+            };
+            let header = format!(" Image: {title} ({size_str}) [{state_tag}] ");
+            let block = Block::default()
+                .borders(Borders::ALL)
+                .border_style(Style::default().fg(theme.border))
+                .style(Style::default().fg(theme.file).bg(theme.bg))
+                .title(header);
+            let inner = block.inner(chunks[0]);
+
+            match (rendered.as_ref(), error.as_ref()) {
+                (Some(RenderedImage::Symbols(lines)), _) => {
+                    let visible: Vec<Line> = lines
+                        .iter()
+                        .take(inner.height as usize)
+                        .map(|line| Line::from(highlight::parse_ansi_line_with_scroll(line, 0)))
+                        .collect();
+                    let p = Paragraph::new(visible).style(base_style).block(block);
+                    frame.render_widget(p, chunks[0]);
+                }
+                (Some(RenderedImage::Sixels(_)), _) => {
+                    frame.render_widget(block, chunks[0]);
+                    if sixel_painted == Some((inner, *generation)) {
+                        let buf = frame.buffer_mut();
+                        for y in inner.y..inner.bottom() {
+                            for x in inner.x..inner.right() {
+                                if let Some(cell) = buf.cell_mut((x, y)) {
+                                    cell.set_skip(true);
+                                }
+                            }
+                        }
+                    }
+                }
+                (None, Some(err_msg)) => {
+                    let lines = vec![
+                        Line::from(""),
+                        Line::from(Span::styled(
+                            format!("  {err_msg}"),
+                            Style::default().fg(theme.tree_cursor).bg(theme.bg),
+                        )),
+                    ];
+                    let p = Paragraph::new(lines).style(base_style).block(block);
+                    frame.render_widget(p, chunks[0]);
+                }
+                (None, None) => {
+                    let lines = vec![
+                        Line::from(""),
+                        Line::from(Span::styled(
+                            "  Rendering image with chafa...",
+                            Style::default().fg(theme.border).bg(theme.bg),
+                        )),
+                    ];
+                    let p = Paragraph::new(lines).style(base_style).block(block);
+                    frame.render_widget(p, chunks[0]);
+                }
+            }
+            let status = Paragraph::new(" m:Toggle Sixel/Symbols | q/Esc:Close companion pane")
+                .style(status_style);
             frame.render_widget(status, chunks[1]);
         }
         WorkerView::Script {

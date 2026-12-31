@@ -5,7 +5,10 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-31
+
 ### 追加
+- `chafa` による画像ビューア機能を追加しました（`png` / `jpg` / `jpeg` / `bmp` / `gif` / `webp` / `ico` / `tif` / `tiff` / `svg` / `avif` / `heic` 等に対応）。Windows Terminal（v1.22+）では Sixel グラフィックスによる写真画質表示、非対応端末では 24-bit TrueColor Symbols 表示に自動対応し、`m` キーで切替できます。内蔵フルスクリーン表示に加え、WT コンパニオンペイン表示および `Alt+P` ライブプレビュー追従にも対応しました（`[viewer]` セクションで設定可能）。
 - ローカル間の高速ファイル移動・コピー機能を追加しました。内蔵の Rust 並列コピー＋Win32 `CopyFileExW`（非バッファ I/O・バイト進捗・転送速度表示・巨大ファイル途中キャンセル対応）と、外部バックエンド（Windows 標準 `robocopy` / `FastCopy`）の両方に対応し、`[transfer] backend = "auto"`（既定）では 500 ファイルまたは 512 MiB 以上の大規模転送を自動で外部バックエンドへ切り替えます。
 - Windows Terminal 分割ペイン連携（コンパニオンペイン）を追加しました（既定 `[pane] mode = "manual"`）。`Ctrl+\`・`tuif --split`・既存右ペインでの `tfp`（`tuif --pane`）により、内蔵ビューア（`Enter` / `Alt+P` ライブプレビュー / `Alt+J`・`Alt+K` リモートスクロール）・CUI エディタ（`nvim` 等、終了後フォーカス自動復帰）・非管理者スクリプト実行結果のリアルタイム出力を別ペインへ統合表示します。右ペインは `config.toml` のテーマと元の Windows Terminal プロファイル（`WT_PROFILE_ID`）を引き継ぎます。
 - コピー・移動の表示を削除・ZIPと同じ下端の簡易的な動作中表示に統一しました。上書き確認とEscによる中断要求は維持し、表示用の事前集計と進捗ウィンドウを廃止しました。同一サーバー内の移動もバックグラウンドで実行します。
@@ -73,7 +76,8 @@
 - PowerShell の cd on exit (`tf`) と、ワンライナーで導入できるインストーラー
 - 6 種類のテーマ、色の個別上書き、キーマップのカスタマイズ
 
-[Unreleased]: https://github.com/Az-kijitra/tuif/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/Az-kijitra/tuif/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Az-kijitra/tuif/compare/v0.1.2...v0.5.0
 [0.1.2]: https://github.com/Az-kijitra/tuif/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/Az-kijitra/tuif/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Az-kijitra/tuif/releases/tag/v0.1.0

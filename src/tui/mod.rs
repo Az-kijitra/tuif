@@ -35,6 +35,10 @@ pub fn draw(frame: &mut Frame, app: &AppState) {
         draw_viewer(frame, area, app);
         return;
     }
+    if matches!(app.overlay, OverlayMode::ImageViewer { .. }) {
+        draw_image_viewer(frame, area, app);
+        return;
+    }
 
     let has_search = !app.search_query.is_empty();
     let chunks = Layout::default()
@@ -54,7 +58,7 @@ pub fn draw(frame: &mut Frame, app: &AppState) {
 
     // Draw modal overlays on top
     match &app.overlay {
-        OverlayMode::None | OverlayMode::Viewer { .. } => {}
+        OverlayMode::None | OverlayMode::Viewer { .. } | OverlayMode::ImageViewer { .. } => {}
         OverlayMode::ConfirmDelete {
             request,
             confirm_selected,
@@ -588,6 +592,107 @@ fn draw_status_bar(frame: &mut Frame, area: Rect, app: &AppState) {
             .bg(app.theme.status_bar_bg),
     );
     frame.render_widget(bar, area);
+}
+
+fn draw_image_viewer(frame: &mut Frame, area: Rect, app: &AppState) {
+    let OverlayMode::ImageViewer {
+        ref title,
+        format,
+        file_size,
+        ref rendered,
+        ref error,
+        generation,
+        ..
+    } = app.overlay
+    else {
+        return;
+    };
+
+    let chunks = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Min(3), Constraint::Length(1)])
+        .split(area);
+
+    let size_str = crate::viewer::image::format_image_size(file_size);
+    let state_tag = if error.is_some() {
+        "Error"
+    } else if rendered.is_none() {
+        "Loading..."
+    } else {
+        format.label()
+    };
+    let header = format!(" Image: {title} ({size_str}) [{state_tag}] ");
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_style(Style::default().fg(app.theme.border))
+        .style(Style::default().fg(app.theme.file).bg(app.theme.bg))
+        .title(header);
+    let inner = block.inner(chunks[0]);
+
+    match (rendered, error) {
+        (Some(crate::viewer::image::RenderedImage::Symbols(lines)), _) => {
+            let visible: Vec<Line> = lines
+                .iter()
+                .take(inner.height as usize)
+                .map(|line| {
+                    Line::from(crate::viewer::highlight::parse_ansi_line_with_scroll(
+                        line, 0,
+                    ))
+                })
+                .collect();
+            let p = Paragraph::new(visible)
+                .style(Style::default().fg(app.theme.file).bg(app.theme.bg))
+                .block(block);
+            frame.render_widget(p, chunks[0]);
+        }
+        (Some(crate::viewer::image::RenderedImage::Sixels(_)), _) => {
+            frame.render_widget(block, chunks[0]);
+            if app.sixel_painted == Some((inner, generation)) {
+                let buf = frame.buffer_mut();
+                for y in inner.y..inner.bottom() {
+                    for x in inner.x..inner.right() {
+                        if let Some(cell) = buf.cell_mut((x, y)) {
+                            cell.set_skip(true);
+                        }
+                    }
+                }
+            }
+        }
+        (None, Some(err_msg)) => {
+            let lines = vec![
+                Line::from(""),
+                Line::from(Span::styled(
+                    format!("  {err_msg}"),
+                    Style::default().fg(Color::Yellow).bg(app.theme.bg),
+                )),
+            ];
+            let p = Paragraph::new(lines)
+                .style(Style::default().fg(app.theme.file).bg(app.theme.bg))
+                .block(block);
+            frame.render_widget(p, chunks[0]);
+        }
+        (None, None) => {
+            let lines = vec![
+                Line::from(""),
+                Line::from(Span::styled(
+                    "  Rendering image with chafa...",
+                    Style::default().fg(app.theme.border).bg(app.theme.bg),
+                )),
+            ];
+            let p = Paragraph::new(lines)
+                .style(Style::default().fg(app.theme.file).bg(app.theme.bg))
+                .block(block);
+            frame.render_widget(p, chunks[0]);
+        }
+    }
+
+    let status = Paragraph::new(" m:Toggle Sixel/Symbols | o:Open in Default App | Esc/q:Close")
+        .style(
+            Style::default()
+                .fg(app.theme.status_bar_fg)
+                .bg(app.theme.status_bar_bg),
+        );
+    frame.render_widget(status, chunks[1]);
 }
 
 fn draw_viewer(frame: &mut Frame, area: Rect, app: &AppState) {

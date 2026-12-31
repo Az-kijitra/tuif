@@ -3,6 +3,7 @@
 pub mod classify;
 pub mod error;
 pub mod highlight;
+pub mod image;
 pub mod siblings;
 pub mod text;
 

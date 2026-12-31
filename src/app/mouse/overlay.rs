@@ -22,6 +22,11 @@ impl AppState {
                 self.overlay_mouse_menubar(ev, area, cat_idx, item_idx)
             }
             overlay @ OverlayMode::Viewer { .. } => self.overlay_mouse_viewer(ev, overlay),
+            OverlayMode::ImageViewer { .. } => {
+                if ev.kind == MouseEventKind::Down(MouseButton::Right) {
+                    self.close_image_viewer();
+                }
+            }
             OverlayMode::PasswordPrompt { .. }
             | OverlayMode::HostKeyConfirm { .. }
             | OverlayMode::ConnectionManager { .. }

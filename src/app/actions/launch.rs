@@ -246,6 +246,10 @@ impl AppState {
                 }
             }
         }
+        if crate::viewer::image::is_previewable_image(path) {
+            self.open_image_viewer(path);
+            return;
+        }
         use std::io::Read;
         let ext = classify::extension_of(path);
         let mut sample = Vec::new();

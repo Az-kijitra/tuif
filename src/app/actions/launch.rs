@@ -63,6 +63,36 @@ impl AppState {
             return;
         }
 
+        if self.pane.route_editors && self.ensure_companion_pane(false) {
+            if let Some(host) = &self.pane_host {
+                let is_shell = exe
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .map(|s| s.eq_ignore_ascii_case("pwsh") || s.eq_ignore_ascii_case("powershell"))
+                    .unwrap_or(false)
+                    && args.is_empty();
+                let cmd = if is_shell {
+                    crate::pane_ipc::protocol::PaneCommand::Shell {
+                        working_dir: target.dir.to_string_lossy().into_owned(),
+                        return_focus_direction: Some(host.return_focus_direction().to_string()),
+                    }
+                } else {
+                    crate::pane_ipc::protocol::PaneCommand::Edit {
+                        app_name: app.name.clone(),
+                        exe: exe.to_string_lossy().into_owned(),
+                        args: args.clone(),
+                        working_dir: target.dir.to_string_lossy().into_owned(),
+                        return_focus_direction: Some(host.return_focus_direction().to_string()),
+                    }
+                };
+                if host.send(&cmd).is_ok() {
+                    host.focus_companion();
+                    self.status_message = format!("Opened '{}' in companion pane", app.name);
+                    return;
+                }
+            }
+        }
+
         self.pending_launch = Some(PendingExternalLaunch {
             app_name: app.name,
             exe,
@@ -169,6 +199,21 @@ impl AppState {
         } else {
             match crate::external_apps::build_script_user_command(path) {
                 Ok((exe, args, working_dir)) => {
+                    if self.pane.route_scripts && self.ensure_companion_pane(true) {
+                        if let Some(host) = &self.pane_host {
+                            let cmd = crate::pane_ipc::protocol::PaneCommand::RunScript {
+                                title: name.clone(),
+                                exe: exe.to_string_lossy().into_owned(),
+                                args: args.clone(),
+                                working_dir: working_dir.to_string_lossy().into_owned(),
+                            };
+                            if host.send(&cmd).is_ok() {
+                                self.status_message =
+                                    format!("Running '{name}' in companion pane...");
+                                return;
+                            }
+                        }
+                    }
                     self.pending_launch = Some(PendingExternalLaunch {
                         app_name: name,
                         exe,
@@ -185,6 +230,22 @@ impl AppState {
     }
 
     pub(in crate::app) fn open_in_viewer(&mut self, path: &Path) {
+        if self.pane.route_viewer && self.ensure_companion_pane(true) {
+            if let Some(host) = &self.pane_host {
+                let cmd = crate::pane_ipc::protocol::PaneCommand::View {
+                    path: path.to_string_lossy().into_owned(),
+                };
+                if host.send(&cmd).is_ok() {
+                    let name = path
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| path.to_string_lossy().into_owned());
+                    self.last_live_preview_path = Some(path.to_path_buf());
+                    self.status_message = format!("Viewing in companion pane: {name}");
+                    return;
+                }
+            }
+        }
         use std::io::Read;
         let ext = classify::extension_of(path);
         let mut sample = Vec::new();

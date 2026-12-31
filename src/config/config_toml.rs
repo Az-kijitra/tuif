@@ -134,6 +134,154 @@ impl Default for LayoutConfig {
     }
 }
 
+/// Transfer backend mode configured in `[transfer]` of `config.toml`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TransferBackend {
+    /// Use native engine for small transfers; auto-switch to external backend above threshold.
+    #[default]
+    Auto,
+    /// Always use the built-in Rust parallel + Win32 `CopyFileExW` engine.
+    Native,
+    /// Always use Windows built-in `robocopy.exe` (`/MT` + `/J`).
+    Robocopy,
+    /// Always use FastCopy (`fcp.exe` / `FastCopy.exe`), falling back to `Native` if missing.
+    FastCopy,
+}
+
+impl TransferBackend {
+    pub fn parse(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "auto" => Self::Auto,
+            "native" | "builtin" | "internal" => Self::Native,
+            "robocopy" | "robo" => Self::Robocopy,
+            "fastcopy" | "fcp" => Self::FastCopy,
+            _ => Self::Auto,
+        }
+    }
+}
+
+/// Which external backend `TransferBackend::Auto` delegates to for large/bulk transfers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ExternalTransferTool {
+    #[default]
+    Robocopy,
+    FastCopy,
+}
+
+impl ExternalTransferTool {
+    pub fn parse(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "fastcopy" | "fcp" => Self::FastCopy,
+            "robocopy" | "robo" => Self::Robocopy,
+            _ => Self::Robocopy,
+        }
+    }
+}
+
+/// High-speed copy/move configuration in `[transfer]` of `config.toml`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransferConfig {
+    pub backend: TransferBackend,
+    pub threads: usize,
+    pub unbuffered_threshold_mb: u64,
+    pub fsync_on_new_file: bool,
+    pub fastcopy_path: Option<String>,
+    pub auto_external_backend: ExternalTransferTool,
+    pub auto_threshold_files: usize,
+    pub auto_threshold_mb: u64,
+}
+
+impl Default for TransferConfig {
+    fn default() -> Self {
+        Self {
+            backend: TransferBackend::Auto,
+            threads: 8,
+            unbuffered_threshold_mb: 16,
+            fsync_on_new_file: false,
+            fastcopy_path: None,
+            auto_external_backend: ExternalTransferTool::Robocopy,
+            auto_threshold_files: 500,
+            auto_threshold_mb: 512,
+        }
+    }
+}
+
+/// Windows Terminal split-pane routing mode configured in `[pane]` of `config.toml`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PaneMode {
+    /// Split only when triggered manually (`Ctrl+\`, `--split`, or `tfp` in an existing pane).
+    #[default]
+    Manual,
+    /// Auto-split on the first view/edit/script action inside Windows Terminal when wide enough.
+    Auto,
+    /// Disable split-pane routing completely.
+    Off,
+}
+
+impl PaneMode {
+    pub fn parse(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "auto" => Self::Auto,
+            "manual" => Self::Manual,
+            "off" | "none" | "false" => Self::Off,
+            _ => Self::Manual,
+        }
+    }
+}
+
+/// Split direction for Windows Terminal companion pane.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PaneDirection {
+    /// Split left / right (`wt.exe split-pane -V`).
+    #[default]
+    Vertical,
+    /// Split top / bottom (`wt.exe split-pane -H`).
+    Horizontal,
+    /// Vertical when terminal width >= `min_auto_split_width`, otherwise Horizontal.
+    Auto,
+}
+
+impl PaneDirection {
+    pub fn parse(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "vertical" | "v" | "right" | "lr" => Self::Vertical,
+            "horizontal" | "h" | "bottom" | "tb" => Self::Horizontal,
+            "auto" => Self::Auto,
+            _ => Self::Vertical,
+        }
+    }
+}
+
+/// Windows Terminal companion split-pane configuration in `[pane]` of `config.toml`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PaneConfig {
+    pub mode: PaneMode,
+    pub direction: PaneDirection,
+    pub size_percent: u16,
+    pub min_auto_split_width: u16,
+    pub close_on_exit: bool,
+    pub live_preview: bool,
+    pub route_viewer: bool,
+    pub route_editors: bool,
+    pub route_scripts: bool,
+}
+
+impl Default for PaneConfig {
+    fn default() -> Self {
+        Self {
+            mode: PaneMode::Manual,
+            direction: PaneDirection::Vertical,
+            size_percent: 55,
+            min_auto_split_width: 120,
+            close_on_exit: true,
+            live_preview: false,
+            route_viewer: true,
+            route_editors: true,
+            route_scripts: true,
+        }
+    }
+}
+
 /// One `[[external_apps]]` entry as written in `config.toml`, before key-chord validation
 /// (that happens in `external_apps::merge_user_apps`).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -154,6 +302,8 @@ pub struct ConfigTomlLoadResult {
     pub theme: Theme,
     pub general: GeneralConfig,
     pub layout: LayoutConfig,
+    pub transfer: TransferConfig,
+    pub pane: PaneConfig,
     pub external_apps: Vec<RawExternalApp>,
     /// Human-readable notes about `[[external_apps]]` entries that were skipped.
     pub external_apps_errors: Vec<String>,
@@ -167,6 +317,8 @@ impl Default for ConfigTomlLoadResult {
             theme: Theme::default(),
             general: GeneralConfig::default(),
             layout: LayoutConfig::default(),
+            transfer: TransferConfig::default(),
+            pane: PaneConfig::default(),
             external_apps: Vec::new(),
             external_apps_errors: Vec::new(),
         }
@@ -188,6 +340,8 @@ fn whole_file_failure(message: String, line: Option<u32>) -> ConfigTomlLoadResul
         theme: Theme::default(),
         general: GeneralConfig::default(),
         layout: LayoutConfig::default(),
+        transfer: TransferConfig::default(),
+        pane: PaneConfig::default(),
         external_apps: Vec::new(),
         external_apps_errors: Vec::new(),
     }
@@ -395,6 +549,80 @@ pub fn load(path: &Path) -> ConfigTomlLoadResult {
         }
     }
 
+    let mut transfer = TransferConfig::default();
+    if let Some(toml::Value::Table(tr_table)) = table.get("transfer") {
+        if let Some(toml::Value::String(s)) = tr_table.get("backend") {
+            transfer.backend = TransferBackend::parse(s);
+        }
+        if let Some(toml::Value::Integer(i)) = tr_table.get("threads") {
+            if (1..=32).contains(i) {
+                transfer.threads = *i as usize;
+            }
+        }
+        if let Some(toml::Value::Integer(i)) = tr_table.get("unbuffered_threshold_mb") {
+            if *i >= 0 {
+                transfer.unbuffered_threshold_mb = *i as u64;
+            }
+        }
+        if let Some(toml::Value::Boolean(b)) = tr_table.get("fsync_on_new_file") {
+            transfer.fsync_on_new_file = *b;
+        }
+        if let Some(toml::Value::String(s)) = tr_table.get("fastcopy_path") {
+            let trimmed = s.trim();
+            if !trimmed.is_empty() {
+                transfer.fastcopy_path = Some(trimmed.to_string());
+            }
+        }
+        if let Some(toml::Value::String(s)) = tr_table.get("auto_external_backend") {
+            transfer.auto_external_backend = ExternalTransferTool::parse(s);
+        }
+        if let Some(toml::Value::Integer(i)) = tr_table.get("auto_threshold_files") {
+            if *i >= 1 {
+                transfer.auto_threshold_files = *i as usize;
+            }
+        }
+        if let Some(toml::Value::Integer(i)) = tr_table.get("auto_threshold_mb") {
+            if *i >= 1 {
+                transfer.auto_threshold_mb = *i as u64;
+            }
+        }
+    }
+
+    let mut pane = PaneConfig::default();
+    if let Some(toml::Value::Table(p_table)) = table.get("pane") {
+        if let Some(toml::Value::String(s)) = p_table.get("mode") {
+            pane.mode = PaneMode::parse(s);
+        }
+        if let Some(toml::Value::String(s)) = p_table.get("direction") {
+            pane.direction = PaneDirection::parse(s);
+        }
+        if let Some(toml::Value::Integer(i)) = p_table.get("size_percent") {
+            if (20..=80).contains(i) {
+                pane.size_percent = *i as u16;
+            }
+        }
+        if let Some(toml::Value::Integer(i)) = p_table.get("min_auto_split_width") {
+            if (60..=400).contains(i) {
+                pane.min_auto_split_width = *i as u16;
+            }
+        }
+        if let Some(toml::Value::Boolean(b)) = p_table.get("close_on_exit") {
+            pane.close_on_exit = *b;
+        }
+        if let Some(toml::Value::Boolean(b)) = p_table.get("live_preview") {
+            pane.live_preview = *b;
+        }
+        if let Some(toml::Value::Boolean(b)) = p_table.get("route_viewer") {
+            pane.route_viewer = *b;
+        }
+        if let Some(toml::Value::Boolean(b)) = p_table.get("route_editors") {
+            pane.route_editors = *b;
+        }
+        if let Some(toml::Value::Boolean(b)) = p_table.get("route_scripts") {
+            pane.route_scripts = *b;
+        }
+    }
+
     let keymap = match (table.get("input_keymap_custom"), table.get("keymap")) {
         (None, None) => KeymapRawLoadResult::default(),
         (legacy, modern) => {
@@ -460,6 +688,8 @@ pub fn load(path: &Path) -> ConfigTomlLoadResult {
         theme,
         general,
         layout,
+        transfer,
+        pane,
         external_apps,
         external_apps_errors,
     }
@@ -855,6 +1085,93 @@ icons = "unicode"
         assert_eq!(r.layout.min_col_width, 35);
         assert_eq!(r.layout.time_format, "%Y-%m-%d %H:%M");
         assert_eq!(r.layout.icons, IconTheme::Unicode);
+    }
+
+    #[test]
+    fn loads_transfer_config_and_defaults_to_auto() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        fs::write(&path, "").unwrap();
+        let def = load(&path);
+        assert_eq!(def.transfer.backend, TransferBackend::Auto);
+        assert_eq!(def.transfer.threads, 8);
+        assert_eq!(def.transfer.unbuffered_threshold_mb, 16);
+        assert!(!def.transfer.fsync_on_new_file);
+        assert_eq!(
+            def.transfer.auto_external_backend,
+            ExternalTransferTool::Robocopy
+        );
+        assert_eq!(def.transfer.auto_threshold_files, 500);
+        assert_eq!(def.transfer.auto_threshold_mb, 512);
+
+        let custom = r#"
+[transfer]
+backend = "fastcopy"
+threads = 16
+unbuffered_threshold_mb = 32
+fsync_on_new_file = true
+fastcopy_path = "C:\\Tools\\fcp.exe"
+auto_external_backend = "fastcopy"
+auto_threshold_files = 200
+auto_threshold_mb = 256
+"#;
+        fs::write(&path, custom).unwrap();
+        let r = load(&path);
+        assert_eq!(r.transfer.backend, TransferBackend::FastCopy);
+        assert_eq!(r.transfer.threads, 16);
+        assert_eq!(r.transfer.unbuffered_threshold_mb, 32);
+        assert!(r.transfer.fsync_on_new_file);
+        assert_eq!(
+            r.transfer.fastcopy_path.as_deref(),
+            Some(r"C:\Tools\fcp.exe")
+        );
+        assert_eq!(
+            r.transfer.auto_external_backend,
+            ExternalTransferTool::FastCopy
+        );
+        assert_eq!(r.transfer.auto_threshold_files, 200);
+        assert_eq!(r.transfer.auto_threshold_mb, 256);
+    }
+
+    #[test]
+    fn loads_pane_config_and_defaults_to_manual() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        fs::write(&path, "").unwrap();
+        let def = load(&path);
+        assert_eq!(def.pane.mode, PaneMode::Manual);
+        assert_eq!(def.pane.direction, PaneDirection::Vertical);
+        assert_eq!(def.pane.size_percent, 55);
+        assert_eq!(def.pane.min_auto_split_width, 120);
+        assert!(def.pane.close_on_exit);
+        assert!(!def.pane.live_preview);
+        assert!(def.pane.route_viewer);
+        assert!(def.pane.route_editors);
+        assert!(def.pane.route_scripts);
+
+        let custom = r#"
+[pane]
+mode = "auto"
+direction = "horizontal"
+size_percent = 45
+min_auto_split_width = 100
+close_on_exit = false
+live_preview = true
+route_viewer = true
+route_editors = false
+route_scripts = true
+"#;
+        fs::write(&path, custom).unwrap();
+        let r = load(&path);
+        assert_eq!(r.pane.mode, PaneMode::Auto);
+        assert_eq!(r.pane.direction, PaneDirection::Horizontal);
+        assert_eq!(r.pane.size_percent, 45);
+        assert_eq!(r.pane.min_auto_split_width, 100);
+        assert!(!r.pane.close_on_exit);
+        assert!(r.pane.live_preview);
+        assert!(r.pane.route_viewer);
+        assert!(!r.pane.route_editors);
+        assert!(r.pane.route_scripts);
     }
 
     #[test]

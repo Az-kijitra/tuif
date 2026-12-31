@@ -1,4 +1,5 @@
-//! Paste between local folders, with conflict resolution and cooperative cancellation.
+//! Paste between local folders, with conflict resolution, cooperative cancellation,
+//! and high-speed native/external backend dispatch.
 
 use super::*;
 
@@ -12,6 +13,7 @@ impl AppState {
         let cancel_flag = Arc::new(AtomicBool::new(false));
         let (tx, rx) = mpsc::channel();
         let mode = clip.mode;
+        let transfer_cfg = self.transfer.clone();
         let active = ActiveTransfer::new(mode, Arc::clone(&cancel_flag), rx);
         std::thread::spawn(move || {
             let policy = std::sync::Mutex::new(ConflictPolicy::Ask);
@@ -36,32 +38,34 @@ impl AppState {
                     }
                 }
             };
-            let cancel_check = || cancel_flag.load(Ordering::Relaxed);
-            let summary = match mode {
-                ClipMode::Copy => transfer::copy_batch_with_resolver(
-                    &items,
-                    &dest_dir,
-                    resolver,
-                    cancel_check,
-                    |_| {},
-                ),
-                ClipMode::Cut => transfer::move_batch_with_resolver(
-                    &items,
-                    &dest_dir,
-                    resolver,
-                    cancel_check,
-                    |_| {},
-                ),
+            let fast_mode = match mode {
+                ClipMode::Copy => crate::fs_ops::fast_copy::FastTransferMode::Copy,
+                ClipMode::Cut => crate::fs_ops::fast_copy::FastTransferMode::Move,
             };
+            let tx_progress = tx.clone();
+            let result = crate::fs_ops::external_transfer::dispatch_local_transfer(
+                fast_mode,
+                &items,
+                &dest_dir,
+                &transfer_cfg,
+                resolver,
+                &cancel_flag,
+                move |progress| {
+                    let _ = tx_progress.send(TransferMessage::Progress(progress));
+                },
+            );
+            let summary = result.summary;
+            let error_msg = summary
+                .failures
+                .first()
+                .map(|e| format!("{} ({})", e.message, e.path.display()))
+                .or(result.note);
             let _ = tx.send(TransferMessage::Finished {
                 skipped: summary.skipped as usize,
                 succeeded: summary.ok as usize,
                 failed: summary.failed as usize,
-                cancelled: cancel_check(),
-                error_msg: summary
-                    .failures
-                    .first()
-                    .map(|e| format!("{} ({})", e.message, e.path.display())),
+                cancelled: cancel_flag.load(Ordering::Relaxed),
+                error_msg,
                 is_cut: mode == ClipMode::Cut,
             });
         });

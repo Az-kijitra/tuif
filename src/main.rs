@@ -26,6 +26,9 @@ struct CliArgs {
     open_config: bool,
     open_config_dir: bool,
     init_config: bool,
+    split_pane: bool,
+    pane_attach: bool,
+    pane_worker: Option<String>,
 }
 
 fn parse_args() -> CliArgs {
@@ -36,6 +39,9 @@ fn parse_args() -> CliArgs {
     let mut open_config = false;
     let mut open_config_dir = false;
     let mut init_config = false;
+    let mut split_pane = false;
+    let mut pane_attach = false;
+    let mut pane_worker = None;
 
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -45,6 +51,13 @@ fn parse_args() -> CliArgs {
             "-c" | "--config" => open_config = true,
             "--config-dir" => open_config_dir = true,
             "--init-config" => init_config = true,
+            "--split" => split_pane = true,
+            "--pane" => pane_attach = true,
+            "--pane-worker" => {
+                if let Some(ep) = args.next() {
+                    pane_worker = Some(ep);
+                }
+            }
             "--choosedir" | "--cwd-file" => {
                 if let Some(p) = args.next() {
                     choosedir_file = Some(PathBuf::from(p));
@@ -68,6 +81,9 @@ fn parse_args() -> CliArgs {
         open_config,
         open_config_dir,
         init_config,
+        split_pane,
+        pane_attach,
+        pane_worker,
     }
 }
 
@@ -92,9 +108,20 @@ fn main() -> io::Result<()> {
             "  --init-config        Create config.toml from the template if it does not exist"
         );
         println!("  --choosedir <FILE>   Write the last visited directory to <FILE> on exit");
+        println!("  --split              Open a Windows Terminal companion pane on startup");
+        println!(
+            "  --pane               Attach this pane as the companion pane for a running tuif"
+        );
         println!("  -h, --help           Print help");
         println!("  -V, --version        Print version");
         return Ok(());
+    }
+
+    if let Some(endpoint) = cli.pane_worker {
+        return tuif::pane_ipc::worker::run_pane_worker(Some(&endpoint));
+    }
+    if cli.pane_attach {
+        return tuif::pane_ipc::worker::run_pane_worker(None);
     }
 
     if cli.init_config {
@@ -177,10 +204,15 @@ fn main() -> io::Result<()> {
     )?;
 
     let mut app = AppState::new(cli.start_dir);
+    app.update_viewport_size(viewport.width, viewport.height);
+    if cli.split_pane {
+        app.open_split_pane_now();
+    }
 
     while !app.should_quit {
         app.poll_background_operation();
         app.poll_active_transfer();
+        app.poll_pane_events();
 
         let visible_area = terminal_viewport::visible_area()?;
         if visible_area != viewport {
@@ -255,6 +287,7 @@ fn main() -> io::Result<()> {
         }
     }
 
+    app.shutdown_pane_on_exit();
     terminal_session.restore()?;
 
     if app.should_cd_on_exit {

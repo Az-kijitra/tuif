@@ -113,8 +113,11 @@ impl AppState {
         };
         let remote_move = transfer.is_remote_move();
         let clipboard_sequence = transfer.clipboard_sequence;
-        let (succeeded, failed, skipped, cancelled, error_msg, is_cut) =
+        let (succeeded, failed, skipped, cancelled, error_msg, is_cut) = loop {
             match transfer.rx.try_recv() {
+                Ok(TransferMessage::Progress(progress)) => {
+                    transfer.progress = Some(progress);
+                }
                 Ok(TransferMessage::ConflictPrompt {
                     file_name,
                     reply_tx,
@@ -133,7 +136,7 @@ impl AppState {
                     cancelled,
                     error_msg,
                     is_cut,
-                }) => (succeeded, failed, skipped, cancelled, error_msg, is_cut),
+                }) => break (succeeded, failed, skipped, cancelled, error_msg, is_cut),
                 Err(mpsc::TryRecvError::Empty) => return,
                 Err(mpsc::TryRecvError::Disconnected) => {
                     self.active_transfer = None;
@@ -141,7 +144,8 @@ impl AppState {
                     self.status_message = "Transfer aborted (worker disconnected)".to_string();
                     return;
                 }
-            };
+            }
+        };
         self.active_transfer = None;
         let error_msg_is_none = error_msg.is_none();
         let mut message = if cancelled {

@@ -31,6 +31,41 @@ time_format = "%Y/%m/%d %H:%M"
 # Icon theme: "nerd" (Nerd Font, recommended), "unicode" (emoji), "ascii", "none"
 icons = "nerd"
 
+[transfer]
+# Copy/move backend: "auto" (recommended), "native", "robocopy", "fastcopy"
+backend = "auto"
+# Parallel worker threads for native / robocopy (/MT) (1-32)
+threads = 8
+# Files at or above this size (MiB) use unbuffered I/O (COPY_FILE_NO_BUFFERING / /J)
+unbuffered_threshold_mb = 16
+# Flush each newly copied file individually (false = much faster for many small files)
+fsync_on_new_file = false
+# External backend used when backend = "auto" exceeds thresholds: "robocopy" | "fastcopy"
+auto_external_backend = "robocopy"
+# Thresholds to auto-switch from native to external backend
+auto_threshold_files = 500
+auto_threshold_mb = 512
+# Optional explicit path to fcp.exe or FastCopy.exe (auto-detected if empty)
+fastcopy_path = ""
+
+[pane]
+# Windows Terminal split-pane companion mode: "manual" (default, Ctrl+\ or tfp), "auto", "off"
+mode = "manual"
+# Split direction: "vertical" (left/right), "horizontal" (top/bottom), "auto"
+direction = "vertical"
+# Companion pane size in percent (20-80)
+size_percent = 55
+# Minimum terminal width (columns) for automatic vertical split in mode = "auto"
+min_auto_split_width = 120
+# Automatically close the companion pane when tuif exits
+close_on_exit = true
+# Follow file cursor movement to auto-update preview in the companion pane (toggle: Alt+P)
+live_preview = false
+# Route built-in viewer (Enter), CUI editors (nvim, etc.), and non-admin scripts to the companion pane
+route_viewer = true
+route_editors = true
+route_scripts = true
+
 # Override individual colors on top of the theme.
 # Values: color names ("cyan", "dark_gray", ...), 256-color index ("0"-"255"), or "#RRGGBB".
 # [colors]

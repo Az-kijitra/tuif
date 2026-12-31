@@ -107,11 +107,13 @@ Website: https://github.com/Az-kijitra/tuif
    ※ インストーラーが行うこと:
      - %LOCALAPPDATA%\Programs\tuif に tuif.exe を配置
      - ユーザー環境変数 PATH に追加
-     - PowerShell `$PROFILE に ``tf`` エイリアスを登録 (終了時にフォルダ追従)
+     - PowerShell `$PROFILE に ``tf`` / ``tfp`` エイリアスを登録
      - %APPDATA%\tuif\config.toml を生成
 
 [使い方 / Basic Usage]
   tf                 tuif を起動（終了時に最後に開いていたディレクトリに移動）
+  tf --split         Windows Terminal の分割ペイン連携付きで起動
+  tfp                既存の分割ペインを tuif のコンパニオンペインとして接続
   tuif               tuif を単体起動（移動なし）
   tuif --config      設定ファイル (config.toml) をメモ帳などのエディタで開く
   tuif --config-dir  設定フォルダ (%APPDATA%\tuif) をエクスプローラーで開く
@@ -120,11 +122,13 @@ Website: https://github.com/Az-kijitra/tuif
   h / j / k / l      カーソル移動 (← ↓ ↑ →)
   Enter              フォルダを開く / ファイルを内蔵ビューアで表示
   o                  Windows の既定のアプリで開く
+  e                  スクリプト実行 (.ps1 / .bat / .cmd / .py、非管理者/管理者選択)
   Backspace          親フォルダへ
   Space              選択マーク切り替え
   /                  絞り込み検索
-  y / x / p          コピー / 切り取り / 貼り付け (エクスプローラーと相互にコピペ可能)
+  y / x / p          コピー / 切り取り / 貼り付け (高速転送・エクスプローラー連携対応)
   d                  削除 (ごみ箱へ移動)
+  Ctrl+\             Windows Terminal 分割ペイン開閉 (Alt+P: ライブプレビュー / Alt+J,K: 右スクロール)
   ;  または F9       アクションメニュー
   F10                メニューバー
   q                  終了 (Ctrl+Q: 終了してそのフォルダへ cd)

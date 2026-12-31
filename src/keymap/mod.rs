@@ -49,6 +49,10 @@ pub enum ActionId {
     FuzzyJumpDir,
     OpenDefault,
     RunScript,
+    ToggleSplitPane,
+    ToggleLivePreview,
+    PaneScrollDown,
+    PaneScrollUp,
     ExitAndCd,
 }
 
@@ -94,6 +98,10 @@ impl ActionId {
         ActionId::FuzzyJumpDir,
         ActionId::OpenDefault,
         ActionId::RunScript,
+        ActionId::ToggleSplitPane,
+        ActionId::ToggleLivePreview,
+        ActionId::PaneScrollDown,
+        ActionId::PaneScrollUp,
         ActionId::ExitAndCd,
     ];
 
@@ -141,6 +149,10 @@ impl ActionId {
             ActionId::FuzzyJumpDir => "fuzzy_jump_dir",
             ActionId::OpenDefault => "open_default",
             ActionId::RunScript => "run_script",
+            ActionId::ToggleSplitPane => "toggle_split_pane",
+            ActionId::ToggleLivePreview => "toggle_live_preview",
+            ActionId::PaneScrollDown => "pane_scroll_down",
+            ActionId::PaneScrollUp => "pane_scroll_up",
         }
     }
 
@@ -163,6 +175,8 @@ impl ActionId {
             "zip" => Some(ActionId::ZipCreate),
             "unzip" => Some(ActionId::ZipExtract),
             "run" | "exec" | "execute" => Some(ActionId::RunScript),
+            "split_pane" | "pane" => Some(ActionId::ToggleSplitPane),
+            "live_preview" | "preview" => Some(ActionId::ToggleLivePreview),
             _ => None,
         }
     }
@@ -213,6 +227,10 @@ impl ActionId {
             ActionId::FuzzyJumpDir => "Alt+C,F",
             ActionId::OpenDefault => "O,Shift+Enter",
             ActionId::RunScript => "E",
+            ActionId::ToggleSplitPane => "Ctrl+Backslash",
+            ActionId::ToggleLivePreview => "Alt+P",
+            ActionId::PaneScrollDown => "Alt+J",
+            ActionId::PaneScrollUp => "Alt+K",
         }
     }
 }
@@ -307,6 +325,7 @@ impl KeyChord {
             KeyCode::Char(';') => "Semicolon".to_string(),
             KeyCode::Char(',') => "Comma".to_string(),
             KeyCode::Char('+') => "Plus".to_string(),
+            KeyCode::Char('\\') => "Backslash".to_string(),
             KeyCode::Char(c) if c.is_ascii_alphabetic() => {
                 if c.is_ascii_uppercase() {
                     shift = true;
@@ -365,6 +384,7 @@ impl KeyChord {
             "Semicolon" => ";",
             "Comma" => ",",
             "Plus" => "+",
+            "Backslash" => "\\",
             other => other,
         };
         parts.push(key_disp.to_string());
@@ -389,10 +409,12 @@ fn normalize_key_name(raw: &str) -> Result<String, String> {
             ';' => return Ok("Semicolon".to_string()),
             ',' => return Ok("Comma".to_string()),
             '+' => return Ok("Plus".to_string()),
+            '\\' => return Ok("Backslash".to_string()),
             _ => {}
         }
     }
     match trimmed.to_ascii_lowercase().as_str() {
+        "backslash" => Ok("Backslash".to_string()),
         "arrowup" | "up" => Ok("ArrowUp".to_string()),
         "arrowdown" | "down" => Ok("ArrowDown".to_string()),
         "arrowleft" | "left" => Ok("ArrowLeft".to_string()),

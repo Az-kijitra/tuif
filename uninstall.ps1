@@ -80,6 +80,8 @@ param(
     }
     Remove-Item -Path Alias:\tf -Force -ErrorAction SilentlyContinue
     Remove-Item -Path Function:\Invoke-Tuif -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path Alias:\tfp -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path Function:\Invoke-TuifPane -Force -ErrorAction SilentlyContinue
 
     $ConfigDir = Join-Path $env:APPDATA "tuif"
     if ($RemoveConfig) {

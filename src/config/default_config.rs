@@ -47,6 +47,8 @@ mod tests {
         assert!(loaded.external_apps.is_empty());
         assert_eq!(loaded.general, config_toml::GeneralConfig::default());
         assert_eq!(loaded.layout, config_toml::LayoutConfig::default());
+        assert_eq!(loaded.transfer, config_toml::TransferConfig::default());
+        assert_eq!(loaded.pane, config_toml::PaneConfig::default());
         assert_eq!(loaded.layout.icons, IconTheme::Nerd);
     }
 
@@ -59,6 +61,8 @@ mod tests {
             "theme",
             "general",
             "layout",
+            "transfer",
+            "pane",
             "colors",
             "keymap",
             "external_apps",
@@ -92,6 +96,39 @@ mod tests {
             assert!(
                 known_layout.contains(&key.as_str()),
                 "unknown [layout] key: {key}"
+            );
+        }
+        let known_transfer = [
+            "backend",
+            "threads",
+            "unbuffered_threshold_mb",
+            "fsync_on_new_file",
+            "fastcopy_path",
+            "auto_external_backend",
+            "auto_threshold_files",
+            "auto_threshold_mb",
+        ];
+        for key in table["transfer"].as_table().unwrap().keys() {
+            assert!(
+                known_transfer.contains(&key.as_str()),
+                "unknown [transfer] key: {key}"
+            );
+        }
+        let known_pane = [
+            "mode",
+            "direction",
+            "size_percent",
+            "min_auto_split_width",
+            "close_on_exit",
+            "live_preview",
+            "route_viewer",
+            "route_editors",
+            "route_scripts",
+        ];
+        for key in table["pane"].as_table().unwrap().keys() {
+            assert!(
+                known_pane.contains(&key.as_str()),
+                "unknown [pane] key: {key}"
             );
         }
     }

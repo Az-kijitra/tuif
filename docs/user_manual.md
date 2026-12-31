@@ -159,6 +159,10 @@ tuif --init-config
 | 更新日時列の表示切替 | `Ctrl+T` | `toggle_time` |
 | アクションメニュー | `;` または `F9` | `action_menu` |
 | SFTP 接続マネージャー | `Ctrl+S` | `connection_manager` |
+| Windows Terminal 分割ペイン開閉 | `Ctrl+\` | `toggle_split_pane` |
+| コンパニオンペイン ライブプレビュー切替 | `Alt+P` | `toggle_live_preview` |
+| コンパニオンペインを下へスクロール | `Alt+J` | `pane_scroll_down` |
+| コンパニオンペインを上へスクロール | `Alt+K` | `pane_scroll_up` |
 | メニューバーを開く | `F10` または `Alt+F` / `Alt+E` / `Alt+V` / `Alt+G` | (固定) |
 | 終了 (ディレクトリ移動せず終了) | `q` | `exit` |
 | カレントディレクトリを変更して終了 (`cd on exit`) | `Ctrl+Q` | `exit_and_cd` |
@@ -310,6 +314,29 @@ ZIP圧縮・展開も同じ方式で実行し、`Compressing ZIP...` または `
 - ポップアップ内では `j`/`k`（`↑`/`↓`）＋`Enter`、またはショートカットキー `1`/`u`（非管理者）・`2`/`a`（管理者）・クリックで即座に実行できます。
 
 Python は PATH 上の `python.exe`（有効化済み仮想環境を含む）を優先し、見つからない場合は Windows の Python ランチャー `py.exe -3` を使用します。両方が見つからない場合はステータスバーにエラーを表示します。管理者実行では昇格前に解決した実行ファイルを使い、スクリプトのあるフォルダで実行します。必要なパッケージは、その Python 環境にインストールしてください。
+
+#### Windows Terminal 分割ペイン連携 (`Ctrl+\` / `--split` / `tfp`)
+
+Windows Terminal 上で `tuif` を使用している場合、コンパニオンペインを隣（既定は右ペイン）に接続して、**ビューア・CUI エディタ・非管理者スクリプト実行結果**を別ペインに統合表示できます。
+
+- **接続方法（3パターン）**:
+  1. **操作中に開閉する（基本）**: `tuif` 内で **`Ctrl+\`** を押すと右ペインが自動作成され、フォーカスは左の `tuif` に戻ります。再度 **`Ctrl+\`** を押すか `tuif` を終了すると右ペインも自動で閉じます。
+  2. **起動時から分割する**: `tuif --split`（または `tf --split`）で起動します。
+  3. **すでに分割済みの右ペインを接続する**: 左ペインで `tuif` を起動した状態で、右ペインで **`tfp`**（または `tuif --pane`）を実行すると自動接続されます。
+- **接続中の動作**:
+  - **内蔵ビューア (`Enter`)**: 右ペインに `leaf` / `bat` / テキストを表示します（フォーカスは左ペインのまま維持）。左ペインから **`Alt+J` / `Alt+K`** で右ペインを直接スクロールでき、**`Alt+P`** でカーソル移動に連動したライブプレビューを ON/OFF できます。
+  - **CUI エディタ / シェル (`Ctrl+Alt+V` `nvim`、`Ctrl+Alt+C` `pwsh` 等)**: 右ペインで起動して自動で右ペインへフォーカス移動し、終了すると自動で左の `tuif` へフォーカスが戻ります（編集中は左からのビューア要求で強制終了されないよう保護されます）。
+  - **スクリプト実行 (`e` → 非管理者)**: `.ps1` / `.bat` / `.cmd` / `.py` の標準出力・標準エラーを右ペインへリアルタイム表示し、終了後もスクロール可能なログとして保持します（管理者 UAC は Windows の仕様上、別ウィンドウで起動します）。
+  - **テーマ・プロファイル同期**: 右ペインには `config.toml` のテーマ設定および現在の Windows Terminal プロファイル（`WT_PROFILE_ID`）が引き継がれます。
+  - **完全自動化したい場合**: `config.toml` の `[pane]` で `mode = "auto"` を設定すると、横幅が `min_auto_split_width`（既定 120 桁）以上の Windows Terminal では初回操作時に自動で右ペインが開きます。
+
+#### 高速ファイル移動・コピー（ネイティブ並列 ＋ `robocopy` / `FastCopy`）
+
+ローカル間のコピー・移動（`y`/`x` → `p`）は、既定設定（`[transfer] backend = "auto"`）のまま自動で高速化されます。
+
+- **通常規模（500 ファイル未満 かつ 512 MiB 未満）**: 内蔵の **`native`** エンジン（8 スレッド並列 ＋ 16 MiB 以上は Win32 `CopyFileExW` の非バッファ I/O）で動作し、ステータスバーにファイル数・転送済み容量・速度（MiB/s）を表示します。同名ファイルの衝突確認ダイアログや `Esc` による巨大ファイル転送途中の即時キャンセルに対応しています。
+- **大規模転送（500 ファイル以上 または 512 MiB 以上）**: 自動的に外部バックエンド（既定は Windows 標準の **`robocopy`** `/MT` + `/J`）へ切り替わり、大量ファイルや巨大フォルダを一括高速転送します。`config.toml` の `[transfer]` で `auto_external_backend = "fastcopy"`（または `backend = "fastcopy"`）とすれば **FastCopy**（`fcp.exe` / `FastCopy.exe`）にも切り替え可能です（未導入環境では自動で `native` へフォールバック）。
+- **同一ドライブ内の移動**: ファイル数や容量にかかわらず、最優先で O(1) の `fs::rename` を実行します。
 
 ### 5.2 `fzf` + `ripgrep` による高速ファジー検索・全文検索
 
@@ -615,6 +642,29 @@ tree_width_percent = 24      # Drives / Tree ペインの横幅の割合 (10〜5
 min_col_width = 24           # マルチカラム一覧表示時の1列あたりの最小文字幅 (10〜80, default: 24)
 time_format = "%Y/%m/%d %H:%M" # 更新日時の表示フォーマット (default: "%Y/%m/%d %H:%M")
 icons = "nerd"               # アイコン表示形式: "nerd" (Nerd Font, 推奨), "unicode" (絵文字), "ascii" (記号), "none" (非表示)
+
+# 高速ファイル転送 ([transfer])
+[transfer]
+backend = "auto"             # "auto" (既定: 閾値超えで外部へ自動切替), "native", "robocopy", "fastcopy"
+threads = 8                  # native / robocopy(/MT) の並列スレッド数 (1〜32)
+unbuffered_threshold_mb = 16 # このサイズ(MiB)以上は非バッファI/O (COPY_FILE_NO_BUFFERING / /J)
+fsync_on_new_file = false    # 新規コピー時のファイル単位 sync_all()
+auto_external_backend = "robocopy" # auto 時の外部切替先: "robocopy" | "fastcopy"
+auto_threshold_files = 500   # auto 切替ファイル数閾値
+auto_threshold_mb = 512      # auto 切替合計サイズ閾値 (MiB)
+fastcopy_path = ""           # fcp.exe / FastCopy.exe の明示パス（空なら自動検出）
+
+# Windows Terminal 分割ペイン連携 ([pane])
+[pane]
+mode = "manual"              # "manual" (既定: Ctrl+\ / --split / tfp), "auto" (初回操作で自動分割), "off"
+direction = "vertical"       # "vertical" (左右) | "horizontal" (上下) | "auto"
+size_percent = 55            # コンパニオンペインのサイズ割合 (20〜80)
+min_auto_split_width = 120   # mode="auto" で自動分割を行う最小幅（桁数）
+close_on_exit = true         # tuif 終了時にコンパニオンペインも自動クローズ
+live_preview = false         # カーソル移動に連動した自動プレビュー (Alt+P で切替)
+route_viewer = true          # Enter (内蔵ビューア) をコンパニオンペインに表示
+route_editors = true         # CUI エディタ (nvim 等) をコンパニオンペインで起動（終了後フォーカス自動復帰）
+route_scripts = true         # 非管理者スクリプト実行結果をコンパニオンペインに表示
 ```
 
 ### 設定項目の詳細
@@ -754,6 +804,10 @@ tree_cursor = "#EBCB8B"       # ツリーペインのカーソル色
 open = "Enter"
 open_default = "o, Shift+Enter"
 run_script = "e"
+toggle_split_pane = "Ctrl+Backslash"
+toggle_live_preview = "Alt+P"
+pane_scroll_down = "Alt+J"
+pane_scroll_up = "Alt+K"
 go_parent = "Backspace, -"
 exit = "q"
 exit_and_cd = "Ctrl+q"
@@ -762,7 +816,34 @@ fuzzy_live_grep = "Ctrl+G, Shift+F"
 fuzzy_jump_dir = "Alt+C, f"
 
 # --------------------------------------------------------
-# 5. 外部ツール連携 ([[external_apps]])
+# 5. 高速ファイル転送 ([transfer])
+# --------------------------------------------------------
+[transfer]
+backend = "auto"             # "auto" (既定), "native", "robocopy", "fastcopy"
+threads = 8                  # 並列スレッド数 (1〜32)
+unbuffered_threshold_mb = 16 # 非バッファI/O閾値 (MiB)
+fsync_on_new_file = false    # 新規コピー時のファイル単位 sync_all()
+auto_external_backend = "robocopy" # auto 時の切替先: "robocopy" | "fastcopy"
+auto_threshold_files = 500   # auto 切替ファイル数閾値
+auto_threshold_mb = 512      # auto 切替合計サイズ閾値 (MiB)
+fastcopy_path = ""           # fcp.exe / FastCopy.exe パス（空なら自動検出）
+
+# --------------------------------------------------------
+# 6. Windows Terminal 分割ペイン連携 ([pane])
+# --------------------------------------------------------
+[pane]
+mode = "manual"              # "manual" (既定), "auto", "off"
+direction = "vertical"       # "vertical" (左右) | "horizontal" (上下) | "auto"
+size_percent = 55            # コンパニオンペインのサイズ割合 (20〜80)
+min_auto_split_width = 120   # mode="auto" 自動分割の最小幅（桁数）
+close_on_exit = true         # tuif 終了時に右ペインも自動クローズ
+live_preview = false         # カーソル連動ライブプレビュー (Alt+P)
+route_viewer = true          # ビューアを右ペインへ送る
+route_editors = true         # CUI エディタを右ペインへ送る
+route_scripts = true         # 非管理者スクリプト実行を右ペインへ送る
+
+# --------------------------------------------------------
+# 7. 外部ツール連携 ([[external_apps]])
 # --------------------------------------------------------
 [[external_apps]]
 name = "Neovim"

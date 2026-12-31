@@ -34,6 +34,7 @@ mod keyboard;
 mod menus;
 mod mouse;
 mod navigation;
+mod pane;
 mod paste;
 mod remote;
 mod tree;
@@ -65,6 +66,14 @@ impl AppState {
         let theme = cfg_load.theme;
         let general = cfg_load.general;
         let mut layout = cfg_load.layout;
+        let transfer = cfg_load.transfer;
+        let pane = cfg_load.pane;
+        let live_preview_enabled = pane.live_preview;
+        let pane_host = if pane.mode != crate::config::config_toml::PaneMode::Off && !cfg!(test) {
+            crate::pane_ipc::host::PaneHost::start_listening(&pane, 100).ok()
+        } else {
+            None
+        };
         if let Some(width) = ui_state.tree_width_percent {
             layout.tree_width_percent = width;
         }
@@ -128,6 +137,12 @@ impl AppState {
             theme,
             general,
             layout,
+            transfer,
+            pane,
+            pane_host,
+            live_preview_enabled,
+            last_live_preview_path: None,
+            live_preview_dirty_at: None,
         };
         app.expand_ancestors_of_current_dir();
         app.reload_dir();

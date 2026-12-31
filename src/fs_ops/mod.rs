@@ -3,6 +3,8 @@
 pub mod create;
 pub mod delete;
 pub mod error;
+pub mod external_transfer;
+pub mod fast_copy;
 pub mod guarded;
 pub mod name_validation;
 pub mod os_clipboard;

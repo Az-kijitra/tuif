@@ -15,6 +15,7 @@ pub struct ConflictPromptData {
 
 /// Messages sent from the background transfer thread to the main event loop.
 pub enum TransferMessage {
+    Progress(crate::fs_ops::fast_copy::FastTransferProgress),
     ConflictPrompt {
         file_name: String,
         reply_tx: mpsc::Sender<ConflictChoice>,
@@ -42,6 +43,7 @@ pub struct ActiveTransfer {
     pub rx: mpsc::Receiver<TransferMessage>,
     pub started_at: Instant,
     pub conflict_prompt: Option<ConflictPromptData>,
+    pub progress: Option<crate::fs_ops::fast_copy::FastTransferProgress>,
     kind: TransferKind,
     pub(super) clipboard_sequence: Option<u32>,
 }
@@ -57,6 +59,7 @@ impl ActiveTransfer {
             rx,
             started_at: Instant::now(),
             conflict_prompt: None,
+            progress: None,
             clipboard_sequence: None,
             kind: match mode {
                 ClipMode::Copy => TransferKind::Copy,
@@ -90,10 +93,60 @@ impl ActiveTransfer {
             return Some("Waiting for confirmation...".to_string());
         }
         let label = match self.kind {
+            TransferKind::Copy => "Copying",
+            TransferKind::Move | TransferKind::RemoteMove => "Moving",
+        };
+        if let Some(p) = &self.progress {
+            let elapsed_secs = now.saturating_duration_since(self.started_at).as_secs_f64();
+            let detail = if p.bytes_total > 0 {
+                let speed = if elapsed_secs >= 0.1 {
+                    let bps = (p.bytes_done as f64 / elapsed_secs) as u64;
+                    format!(", {}/s", format_transfer_bytes(bps))
+                } else {
+                    String::new()
+                };
+                format!(
+                    "{label} [{}] {}/{} ({} / {}{speed})",
+                    p.backend,
+                    p.files_done,
+                    p.files_total,
+                    format_transfer_bytes(p.bytes_done),
+                    format_transfer_bytes(p.bytes_total),
+                )
+            } else {
+                format!(
+                    "{label} [{}] {}/{} files",
+                    p.backend, p.files_done, p.files_total
+                )
+            };
+            let suffix = if p.current_file.is_empty() {
+                " (Esc:Cancel)".to_string()
+            } else {
+                format!(" - {} (Esc:Cancel)", p.current_file)
+            };
+            return Some(format!("{detail}{suffix}"));
+        }
+        let fallback_label = match self.kind {
             TransferKind::Copy => "Copying...",
             TransferKind::Move | TransferKind::RemoteMove => "Moving...",
         };
-        background::busy_status(self.started_at, now, label)
+        background::busy_status(self.started_at, now, fallback_label)
+    }
+}
+
+fn format_transfer_bytes(bytes: u64) -> String {
+    const KIB: f64 = 1024.0;
+    const MIB: f64 = KIB * 1024.0;
+    const GIB: f64 = MIB * 1024.0;
+    let b = bytes as f64;
+    if b >= GIB {
+        format!("{:.1} GiB", b / GIB)
+    } else if b >= MIB {
+        format!("{:.1} MiB", b / MIB)
+    } else if b >= KIB {
+        format!("{:.0} KiB", b / KIB)
+    } else {
+        format!("{bytes} B")
     }
 }
 
@@ -331,6 +384,12 @@ pub struct AppState {
     pub theme: crate::theme::Theme,
     pub general: crate::config::config_toml::GeneralConfig,
     pub layout: crate::config::config_toml::LayoutConfig,
+    pub transfer: crate::config::config_toml::TransferConfig,
+    pub pane: crate::config::config_toml::PaneConfig,
+    pub pane_host: Option<crate::pane_ipc::host::PaneHost>,
+    pub live_preview_enabled: bool,
+    pub(super) last_live_preview_path: Option<PathBuf>,
+    pub(super) live_preview_dirty_at: Option<Instant>,
 }
 
 pub fn normalize_tree_key(path: &Path) -> String {

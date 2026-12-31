@@ -175,6 +175,10 @@ function Invoke-Tuif {
     }
 }
 Set-Alias -Name tf -Value Invoke-Tuif -ErrorAction SilentlyContinue
+function Invoke-TuifPane {
+    tuif.exe --pane @args
+}
+Set-Alias -Name tfp -Value Invoke-TuifPane -ErrorAction SilentlyContinue
 # -------------------------------------------
 '@
 
@@ -202,6 +206,7 @@ Set-Alias -Name tf -Value Invoke-Tuif -ErrorAction SilentlyContinue
     Write-Host "=== Installation complete! ===" -ForegroundColor Cyan
     Write-Host "Available commands:" -ForegroundColor White
     Write-Host "  tf                 Launch tuif and cd to its last folder on exit" -ForegroundColor Yellow
+    Write-Host "  tfp                Attach current terminal pane as tuif's companion pane" -ForegroundColor Yellow
     Write-Host "  tuif               Launch tuif standalone" -ForegroundColor Yellow
     Write-Host "  tuif --config      Open config.toml in your text editor" -ForegroundColor Yellow
     Write-Host "  tuif --config-dir  Open %APPDATA%\tuif in Explorer" -ForegroundColor Yellow

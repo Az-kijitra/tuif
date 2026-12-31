@@ -171,6 +171,18 @@ impl AppState {
             ActionId::RunScript => {
                 self.open_run_script_menu();
             }
+            ActionId::ToggleSplitPane => {
+                self.toggle_split_pane();
+            }
+            ActionId::ToggleLivePreview => {
+                self.toggle_live_preview();
+            }
+            ActionId::PaneScrollDown => {
+                self.scroll_companion_pane(3);
+            }
+            ActionId::PaneScrollUp => {
+                self.scroll_companion_pane(-3);
+            }
         }
     }
 }

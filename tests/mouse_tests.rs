@@ -16,8 +16,8 @@ use common::{focus, fresh_app};
 use crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::Rect;
 use tuif::app::{
-    normalize_tree_key, ActiveTransfer, AppState, FocusPane, InputPromptKind, OverlayMode,
-    TransferProgressState, ACTION_MENU_FIXED_COUNT,
+    normalize_tree_key, ActiveTransfer, AppState, ClipMode, FocusPane, InputPromptKind,
+    OverlayMode, ACTION_MENU_FIXED_COUNT,
 };
 use tuif::keymap::ActionId;
 use tuif::remote::profile::ConnectionProfile;
@@ -334,21 +334,12 @@ fn mouse_is_ignored_during_a_transfer() {
     five_files(tmp.path());
     let mut app = app_in(tmp.path());
     let (_tx, rx) = mpsc::channel();
-    app.active_transfer = Some(ActiveTransfer {
-        cancel_flag: Arc::new(AtomicBool::new(false)),
-        rx,
-        current_state: TransferProgressState {
-            title: String::new(),
-            current_file: String::new(),
-            current_file_bytes: 0,
-            current_file_total: 0,
-            total_bytes_transferred: 0,
-            total_bytes: 0,
-            files_transferred: 0,
-            total_files: 0,
-            is_cancelling: false,
-        },
-        conflict_prompt: None,
+    app.active_transfer = Some({
+        let mut transfer =
+            ActiveTransfer::new(ClipMode::Copy, Arc::new(AtomicBool::new(false)), rx);
+        transfer.started_at = std::time::Instant::now() - std::time::Duration::from_millis(200);
+        transfer.conflict_prompt = None;
+        transfer
     });
     let (x, y) = file_row(&app, 2);
     mouse(&mut app, LEFT, x, y);

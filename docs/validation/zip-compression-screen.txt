@@ -1,0 +1,28 @@
+ File(F)   Edit(E)   View(V)   Go(G)    tuif                                                                            
+ Path: D:\asada\tuif\target\zip-check\runtime-1\round-trip\files                                                        
+┌ Drives / Tree (Tab | l:Exp┐┌ Files (2 items) [sort: name asc] ───────────────────────────────────────────────────────┐
+│    ▸ [+] MEMO             ││  [/] 00-source                                                                <DIR>     │
+│    ▾ [-] tuif             ││  - keep.txt                                                                   4 B       │
+│      ▸ [+] dist           ││                                                                                         │
+│      ▸ [+] docs           ││                                                                                         │
+│      ▸ [+] examples       ││                                                                                         │
+│      ▸ [+] specs          ││                                                                                         │
+│      ▸ [+] src            ││                                                                                         │
+│      ▾ [-] target         ││                                                                                         │
+│        ▸ [+] debug        ││                                                                                         │
+│        ▸ [+] delete-check ││                                                                                         │
+│        ▸ [+] dev-bootstrap││                                                                                         │
+│        ▸ [+] perf-baseline││                                                                                         │
+│        ▸ [+] perf-list-tre││                                                                                         │
+│        ▸ [+] release      ││                                                                                         │
+│        ▸ [+] tmp          ││                                                                                         │
+│        ▾ [-] zip-check    ││                                                                                         │
+│          ▸ [+] config     ││                                                                                         │
+│          ▾ [-] runtime-1  ││                                                                                         │
+│            ▾ [-] round-tri││                                                                                         │
+│              ▸ [+] appdata││                                                                                         │
+│              ▾ [-] files  ││                                                                                         │
+│                ▸ [+] 00-so││                                                                                         │
+│      ▸ [+] tests          ││                                                                                         │
+└───────────────────────────┘└─────────────────────────────────────────────────────────────────────────────────────────┘
+ | Compressing ZIP...                                                                                                   

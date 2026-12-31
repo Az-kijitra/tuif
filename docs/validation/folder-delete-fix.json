@@ -1,0 +1,73 @@
+{
+  "runtime": {
+    "exe_sha256": "e8d0ffc3c7fcc9b754ee5a47dad7a65029059fbbcdd576598734873c4cc48d2e",
+    "viewport": [
+      120,
+      28
+    ],
+    "normal": {
+      "folder_in_use": false,
+      "folder_removed": true,
+      "contents_preserved_on_failure": false,
+      "input_resumed": true,
+      "terminal_restored": true
+    },
+    "locked": {
+      "folder_in_use": true,
+      "folder_removed": false,
+      "contents_preserved_on_failure": true,
+      "input_resumed": true,
+      "terminal_restored": true
+    }
+  },
+  "installed_runtime": {
+    "exe_sha256": "e8d0ffc3c7fcc9b754ee5a47dad7a65029059fbbcdd576598734873c4cc48d2e",
+    "viewport": [
+      120,
+      28
+    ],
+    "normal": {
+      "folder_in_use": false,
+      "folder_removed": true,
+      "contents_preserved_on_failure": false,
+      "input_resumed": true,
+      "terminal_restored": true
+    },
+    "locked": {
+      "folder_in_use": true,
+      "folder_removed": false,
+      "contents_preserved_on_failure": true,
+      "input_resumed": true,
+      "terminal_restored": true
+    }
+  },
+  "installation": {
+    "installed_path": "C:\\Users\\14254\\AppData\\Local\\Programs\\tuif\\tuif.exe",
+    "version": "tuif 0.1.2",
+    "sha256_before": "7454171e71cee0e34112f11323e3195f0ce04e35b9086f87868262a7c2c0dd5b",
+    "sha256_after": "e8d0ffc3c7fcc9b754ee5a47dad7a65029059fbbcdd576598734873c4cc48d2e",
+    "previous_executable": "C:\\Users\\14254\\AppData\\Local\\Programs\\tuif\\tuif.previous-20261231-100225.exe",
+    "backup_directory": "D:\\asada\\tuif\\target\\folder-delete-check\\install\\backup",
+    "running_before_update": [
+      {
+        "Id": 17588,
+        "Path": "C:\\Users\\14254\\AppData\\Local\\Programs\\tuif\\tuif.exe"
+      }
+    ],
+    "config_unchanged": true,
+    "terminal_settings_unchanged": true,
+    "updated_at": "2026-12-31T10:02:26.9437006+09:00"
+  },
+  "package": {
+    "path": "dist\\folder-delete-fix\\tuif-v0.1.2-windows-x86_64.zip",
+    "sha256": "1f8a1961edb342b91da9c38ec7fae8a9828650a4982005fdd2f2e70d2d30d57d"
+  },
+  "verification": {
+    "automated_tests_passed": 947,
+    "explicit_restore_test_passed": 1,
+    "fmt": true,
+    "clippy_all_targets": true,
+    "release_build": true,
+    "windows_terminal_gui_automated": false
+  }
+}

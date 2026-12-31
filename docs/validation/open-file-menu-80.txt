@@ -1,0 +1,24 @@
+ File(F)   Edit(E)   View(V)   Go(G)    tuif                                    
+┌──────────────────────────────────────────────────┐2\files                     
+│ Open in tuif (Enter)                             │] ─────────────────────────┐
+│ Open with Windows Default App (o / Shift+Enter)  │                 82 B      │
+│ Run Script... (e)                                │                 <DIR>     │
+│ New File... (a / Ctrl+N)                         │                           │
+│ New Folder... (A / Ctrl+Shift+N)                 │                           │
+│ Rename (r / F2)                                  │                           │
+│ Delete (d / Delete)                              │                           │
+│ Create ZIP (z / Ctrl+Alt+Z)                      │                           │
+│ Extract ZIP (Z / Ctrl+Alt+X)                     │                           │
+│ Open PowerShell (Ctrl+Alt+C)                     │                           │
+│ Open in Neovim (Ctrl+Alt+V)                      │                           │
+│ Open Lazygit (Ctrl+Alt+G)                        │                           │
+│ View with bat (Ctrl+Alt+B)                       │                           │
+│ Open VSCode (Ctrl+Alt+O)                         │                           │
+│ Open Explorer (Ctrl+Alt+E)                       │                           │
+│ Exit (q)                                         │                           │
+│ Exit & Cd (Ctrl+Q)                               │                           │
+└──────────────────────────────────────────────────┘                           │
+│              ▾ [││                                                           │
+│        ▸ [+] per││                                                           │
+└─────────────────┘└───────────────────────────────────────────────────────────┘
+ Items: 2 | j/k:Move  Enter:Open  BS/-:Up  Tab:Tree  y/x/p:Yank/Cut/Paste  /:Sea

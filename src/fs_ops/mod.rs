@@ -8,7 +8,11 @@ pub mod name_validation;
 pub mod os_clipboard;
 pub mod preflight;
 pub mod rename;
+pub(crate) mod safe_file;
+pub(crate) mod source_snapshot;
 pub mod transfer;
+#[cfg(windows)]
+mod windows_trash;
 
 #[cfg(test)]
 mod data_safety_tests;

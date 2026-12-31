@@ -1,0 +1,24 @@
+ File(F)   Edit(E)   View(V)   Go(G)    tuif                                    
+ Path: D:\asada\tuif\target\open-menu-check\runtime-2\files                     
+┌ Drives / Tree (T┐┌ Files (2 items) [sort: name asc] ─────────────────────────┐
+│    ▸ [+] MEMO   ││  - 00-tuif-open-daac3e54.txt                    82 B      │
+│    ▾ [-] tuif   ││  [/] folder-check                               <DIR>     │
+│      ▸ [+] dist ││                                                           │
+│      ▸ [+] docs ││                                                           │
+│      ▸ [+] examp││                                                           │
+│      ▸ [+] specs││                                                           │
+│      ▸ [+] src  ││                                                           │
+│      ▾ [-] targe││                                                           │
+│        ▸ [+] deb││                                                           │
+│        ▸ [+] del││                                                           │
+│        ▸ [+] dev││                                                           │
+│        ▾ [-] ope││                                                           │
+│          ▸ [+] c││                                                           │
+│          ▸ [+] r││                                                           │
+│          ▾ [-] r││                                                           │
+│            ▸ [+]││                                                           │
+│            ▾ [-]││                                                           │
+│              ▾ [││                                                           │
+│        ▸ [+] per││                                                           │
+└─────────────────┘└───────────────────────────────────────────────────────────┘
+ Items: 2 | Opened with Windows default app: 00-tuif-open-daac3e54.txt          

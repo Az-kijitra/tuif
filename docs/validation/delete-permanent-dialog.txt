@@ -1,0 +1,11 @@
+┌ Permanent deletion ────────────────────────────────────────────────┐
+│Permanently delete 1 item(s)?                                       │
+│This cannot be undone.                                              │
+│  generated-delete-test.txt                                         │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                       [ Delete ]  [ Cancel ]                       │
+│                                                                    │
+│          Tab/Arrows: select   Enter: choose   Esc: cancel          │
+└────────────────────────────────────────────────────────────────────┘

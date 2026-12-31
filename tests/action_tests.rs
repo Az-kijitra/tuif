@@ -10,7 +10,9 @@ use std::fs;
 use std::path::Path;
 
 use common::{focus, fresh_app};
-use tuif::app::{normalize_tree_key, AppState, ClipMode, FocusPane, InputPromptKind, OverlayMode};
+use tuif::app::{
+    normalize_tree_key, AppState, ClipMode, DeleteRequest, FocusPane, InputPromptKind, OverlayMode,
+};
 use tuif::keymap::ActionId;
 
 /// `a.txt` .. `e.txt` (five files, no folders).
@@ -353,7 +355,7 @@ fn copy_and_cut_fill_the_clipboard_and_report() {
 // --- Delete --------------------------------------------------------------------------------
 
 #[test]
-fn delete_asks_with_a_title_that_matches_trash_or_permanent() {
+fn delete_asks_with_a_request_that_matches_trash_or_permanent() {
     let tmp = tempfile::tempdir().unwrap();
     five_files(tmp.path());
     let mut app = fresh_app(tmp.path());
@@ -362,27 +364,23 @@ fn delete_asks_with_a_title_that_matches_trash_or_permanent() {
     app.execute_action(ActionId::SelectAll);
 
     app.execute_action(ActionId::Delete);
-    let (kind, title, _) = input(&app);
-    assert_eq!(
-        title,
-        "Move 5 item(s) to Trash? (y/Enter:Confirm / Esc:Cancel)"
-    );
     assert!(matches!(
-        kind,
-        InputPromptKind::ConfirmDelete { permanent: false, targets } if targets.len() == 5
+        &app.overlay,
+        OverlayMode::ConfirmDelete {
+            request: DeleteRequest::Local { permanent: false, targets },
+            confirm_selected: true,
+        } if targets.len() == 5
     ));
 
     app.overlay = OverlayMode::None;
     app.execute_action(ActionId::DeletePermanent);
-    let (kind, title, _) = input(&app);
-    assert_eq!(
-        title,
-        "Permanently delete 5 item(s)? (y/Enter:Confirm / Esc:Cancel)"
-    );
     assert!(matches!(
-        kind,
-        InputPromptKind::ConfirmDelete {
-            permanent: true,
+        app.overlay,
+        OverlayMode::ConfirmDelete {
+            request: DeleteRequest::Local {
+                permanent: true,
+                ..
+            },
             ..
         }
     ));
@@ -392,9 +390,12 @@ fn delete_asks_with_a_title_that_matches_trash_or_permanent() {
     app.general.delete_to_trash = false;
     app.execute_action(ActionId::Delete);
     assert!(matches!(
-        input(&app).0,
-        InputPromptKind::ConfirmDelete {
-            permanent: true,
+        app.overlay,
+        OverlayMode::ConfirmDelete {
+            request: DeleteRequest::Local {
+                permanent: true,
+                ..
+            },
             ..
         }
     ));
@@ -418,6 +419,7 @@ fn delete_without_confirmation_deletes_and_clears_selection() {
     app.execute_action(ActionId::SelectToggle);
     app.execute_action(ActionId::DeletePermanent);
 
+    common::wait_for_operation(&mut app);
     assert_eq!(app.overlay, OverlayMode::None);
     assert!(!tmp.path().join("b.txt").exists());
     assert!(!tmp.path().join("c.txt").exists());

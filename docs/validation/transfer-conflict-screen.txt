@@ -1,0 +1,28 @@
+ File(F)   Edit(E)   View(V)   Go(G)    tuif                                                                            
+ Path: D:\asada\tuif\target\transfer-check\runtime-final\conflicts\files\dst                                            
+┌ Drives / Tree (Tab | l:Exp┐┌ Files (2 items) [sort: name asc] ───────────────────────────────────────────────────────┐
+│      ▸ [+] specs          ││  - a.txt                                                                      9 B       │
+│      ▸ [+] src            ││  - b.txt                                                                      9 B       │
+│      ▾ [-] target         ││                                                                                         │
+│        ▸ [+] debug        ││                                                                                         │
+│        ▸ [+] delete-check ││                                                                                         │
+│        ▸ [+] dev-bootstrap││                                                                                         │
+│        ▸ [+] perf-ba┌ Confirm File Replace ────────────────────────────────────────────────────┐                     │
+│        ▸ [+] perf-li│Destination file already exists:                                          │                     │
+│        ▸ [+] release│  a.txt                                                                   │                     │
+│        ▸ [+] tmp    │                                                                          │                     │
+│        ▾ [-] transfe│ Overwrite(o)   Skip(s)   OverwriteAll(a)   SkipAll(k)   Cancel(Esc)      │                     │
+│          ▸ [+] basic│Left/Right/Tab: Select | Enter: Confirm | o/s/a/k/Esc: Quick key          │                     │
+│          ▸ [+] confi│                                                                          │                     │
+│          ▸ [+] confl│                                                                          │                     │
+│          ▸ [+] runti└──────────────────────────────────────────────────────────────────────────┘                     │
+│          ▸ [+] runtime-2  ││                                                                                         │
+│          ▾ [-] runtime-fin││                                                                                         │
+│            ▾ [-] conflicts││                                                                                         │
+│              ▸ [+] appdata││                                                                                         │
+│              ▾ [-] files  ││                                                                                         │
+│                ▾ [-] dst  ││                                                                                         │
+│                ▾ [-] src  ││                                                                                         │
+│            ▸ [+] copy-move││                                                                                         │
+└───────────────────────────┘└─────────────────────────────────────────────────────────────────────────────────────────┘
+ Waiting for confirmation...                                                                                            

@@ -1,0 +1,445 @@
+{
+  "exe_sha256": "a5f27704d94e3a6083531a3c7c2a1a2e3931ad8447ab92e68709c6987a5822b2",
+  "utc": "2026-12-30T13:44:30Z",
+  "viewport": [
+    120,
+    28
+  ],
+  "copy_move": {
+    "files_verified": 3002,
+    "copy": {
+      "first_busy_ms": 264.82019999821205,
+      "elapsed_ms": 7054.324700002326,
+      "frames": [
+        {
+          "ms": 264.82019999821205,
+          "status": "| Copying..."
+        },
+        {
+          "ms": 387.5709999992978,
+          "status": "/ Copying..."
+        },
+        {
+          "ms": 532.1560000011232,
+          "status": "- Copying..."
+        },
+        {
+          "ms": 718.296899998677,
+          "status": "\\ Copying..."
+        },
+        {
+          "ms": 842.5232000008691,
+          "status": "| Copying..."
+        },
+        {
+          "ms": 1027.1436000039103,
+          "status": "/ Copying..."
+        },
+        {
+          "ms": 1150.0819000066258,
+          "status": "- Copying..."
+        },
+        {
+          "ms": 1273.1935000047088,
+          "status": "\\ Copying..."
+        },
+        {
+          "ms": 1458.072200010065,
+          "status": "| Copying..."
+        },
+        {
+          "ms": 1581.498500003363,
+          "status": "/ Copying..."
+        },
+        {
+          "ms": 1767.51430000877,
+          "status": "- Copying..."
+        },
+        {
+          "ms": 1890.5658000003314,
+          "status": "\\ Copying..."
+        },
+        {
+          "ms": 2013.3327000075951,
+          "status": "| Copying..."
+        },
+        {
+          "ms": 2198.81250000617,
+          "status": "/ Copying..."
+        },
+        {
+          "ms": 2323.9442000049166,
+          "status": "- Copying..."
+        },
+        {
+          "ms": 2509.5124000072246,
+          "status": "\\ Copying..."
+        },
+        {
+          "ms": 2653.771199999028,
+          "status": "| Copying..."
+        },
+        {
+          "ms": 2777.4562000122387,
+          "status": "/ Copying..."
+        },
+        {
+          "ms": 2962.627100001555,
+          "status": "- Copying..."
+        },
+        {
+          "ms": 3085.817800005316,
+          "status": "\\ Copying..."
+        },
+        {
+          "ms": 3270.4787000111537,
+          "status": "| Copying..."
+        },
+        {
+          "ms": 3394.5132000080775,
+          "status": "/ Copying..."
+        },
+        {
+          "ms": 3517.9295999987517,
+          "status": "- Copying..."
+        },
+        {
+          "ms": 3702.7805000107037,
+          "status": "\\ Copying..."
+        },
+        {
+          "ms": 3826.121100006276,
+          "status": "| Copying..."
+        },
+        {
+          "ms": 4011.4594000042416,
+          "status": "/ Copying..."
+        },
+        {
+          "ms": 4135.363200010033,
+          "status": "- Copying..."
+        },
+        {
+          "ms": 4258.3488000091165,
+          "status": "\\ Copying..."
+        },
+        {
+          "ms": 4463.764200001606,
+          "status": "| Copying..."
+        },
+        {
+          "ms": 4587.448800011771,
+          "status": "/ Copying..."
+        },
+        {
+          "ms": 4771.803499999805,
+          "status": "- Copying..."
+        },
+        {
+          "ms": 4896.101500009536,
+          "status": "\\ Copying..."
+        },
+        {
+          "ms": 5019.948900007876,
+          "status": "| Copying..."
+        },
+        {
+          "ms": 5204.000800003996,
+          "status": "/ Copying..."
+        },
+        {
+          "ms": 5327.468300005421,
+          "status": "- Copying..."
+        },
+        {
+          "ms": 5512.302700008149,
+          "status": "\\ Copying..."
+        },
+        {
+          "ms": 5635.457700002007,
+          "status": "| Copying..."
+        },
+        {
+          "ms": 5758.510300001944,
+          "status": "/ Copying..."
+        },
+        {
+          "ms": 5963.599599999725,
+          "status": "- Copying..."
+        },
+        {
+          "ms": 6087.473300009151,
+          "status": "\\ Copying..."
+        },
+        {
+          "ms": 6271.309700008715,
+          "status": "| Copying..."
+        },
+        {
+          "ms": 6394.716399998288,
+          "status": "/ Copying..."
+        },
+        {
+          "ms": 6517.547900002683,
+          "status": "- Copying..."
+        },
+        {
+          "ms": 6702.178799998364,
+          "status": "\\ Copying..."
+        },
+        {
+          "ms": 6825.287700004992,
+          "status": "| Copying..."
+        }
+      ],
+      "completed_status": "Items: 3002 [Yank:3002] | Transfer complete: 3002 succeeded / 0 failed",
+      "busy_inputs_blocked": true,
+      "cancel_requested": false
+    },
+    "move": {
+      "first_busy_ms": 267.1310000005178,
+      "elapsed_ms": 5608.791299993754,
+      "frames": [
+        {
+          "ms": 267.1310000005178,
+          "status": "| Moving..."
+        },
+        {
+          "ms": 389.6365999971749,
+          "status": "/ Moving..."
+        },
+        {
+          "ms": 533.7075999996159,
+          "status": "- Moving..."
+        },
+        {
+          "ms": 718.1430999917211,
+          "status": "\\ Moving..."
+        },
+        {
+          "ms": 841.1482999945292,
+          "status": "| Moving..."
+        },
+        {
+          "ms": 1027.7442999940831,
+          "status": "/ Moving..."
+        },
+        {
+          "ms": 1150.9538999962388,
+          "status": "- Moving..."
+        },
+        {
+          "ms": 1274.6467999968445,
+          "status": "\\ Moving..."
+        },
+        {
+          "ms": 1459.8486000031698,
+          "status": "| Moving..."
+        },
+        {
+          "ms": 1583.4600999951363,
+          "status": "/ Moving..."
+        },
+        {
+          "ms": 1769.4945999974152,
+          "status": "- Moving..."
+        },
+        {
+          "ms": 1892.7372000034666,
+          "status": "\\ Moving..."
+        },
+        {
+          "ms": 2016.0861000040313,
+          "status": "| Moving..."
+        },
+        {
+          "ms": 2201.570899997023,
+          "status": "/ Moving..."
+        },
+        {
+          "ms": 2324.6228999923915,
+          "status": "- Moving..."
+        },
+        {
+          "ms": 2529.1988999961177,
+          "status": "\\ Moving..."
+        },
+        {
+          "ms": 2653.538099999423,
+          "status": "| Moving..."
+        },
+        {
+          "ms": 2776.3165999931516,
+          "status": "/ Moving..."
+        },
+        {
+          "ms": 2961.458000005223,
+          "status": "- Moving..."
+        },
+        {
+          "ms": 3084.2216000019107,
+          "status": "\\ Moving..."
+        },
+        {
+          "ms": 3268.852799999877,
+          "status": "| Moving..."
+        },
+        {
+          "ms": 3391.9976000033785,
+          "status": "/ Moving..."
+        },
+        {
+          "ms": 3514.55839999835,
+          "status": "- Moving..."
+        },
+        {
+          "ms": 3699.174599998514,
+          "status": "\\ Moving..."
+        },
+        {
+          "ms": 3823.9701999991667,
+          "status": "| Moving..."
+        },
+        {
+          "ms": 4008.6605999968015,
+          "status": "/ Moving..."
+        },
+        {
+          "ms": 4132.298299999093,
+          "status": "- Moving..."
+        },
+        {
+          "ms": 4255.4362999944715,
+          "status": "\\ Moving..."
+        },
+        {
+          "ms": 4460.225699993316,
+          "status": "| Moving..."
+        },
+        {
+          "ms": 4582.576200002222,
+          "status": "/ Moving..."
+        },
+        {
+          "ms": 4766.619500005618,
+          "status": "- Moving..."
+        },
+        {
+          "ms": 4889.4827000040095,
+          "status": "\\ Moving..."
+        },
+        {
+          "ms": 5012.4276999995345,
+          "status": "| Moving..."
+        },
+        {
+          "ms": 5196.006900005159,
+          "status": "/ Moving..."
+        },
+        {
+          "ms": 5319.093600002816,
+          "status": "- Moving..."
+        },
+        {
+          "ms": 5504.356399993412,
+          "status": "\\ Moving..."
+        }
+      ],
+      "completed_status": "Items: 3002 | Transfer complete: 3002 succeeded / 0 failed",
+      "busy_inputs_blocked": true,
+      "cancel_requested": false
+    },
+    "bytes_verified": true,
+    "original_source_preserved": true,
+    "move_source_removed": true,
+    "input_resumed": true,
+    "terminal_restored": true,
+    "raw_vt_sha256": "7b8047e6326243cbdb4b8f0aca409ed54123d9485592fe1b8f3be877c159b6d0"
+  },
+  "conflicts": {
+    "prompt_immediate": true,
+    "skip_all": true,
+    "overwrite_all": true,
+    "prompt_cancel": true,
+    "source_preserved": true,
+    "terminal_restored": true,
+    "raw_vt_sha256": "490bb83a450f348652d388ef614e8a3c1d474d2540e42541cf7556c181667e41"
+  },
+  "cancellation": {
+    "first_busy_ms": 246.2128000042867,
+    "elapsed_ms": 697.9869000060717,
+    "frames": [
+      {
+        "ms": 246.2128000042867,
+        "status": "| Copying..."
+      }
+    ],
+    "completed_status": "Items: 0 [Yank:3002] | Transfer cancelled (0 completed)",
+    "busy_inputs_blocked": true,
+    "cancel_requested": true,
+    "source_preserved": true,
+    "completed_files_verified": 0,
+    "input_resumed": true,
+    "terminal_restored": true,
+    "raw_vt_sha256": "f21c6b6a0682b517871d866da38ab93a09e625d94d129355418a2672f974976d"
+  },
+  "missing_source": {
+    "first_busy_ms": null,
+    "elapsed_ms": 82.00959999521729,
+    "frames": [],
+    "completed_status": "Items: 0 [Yank:1] | Transfer complete: 0 succeeded / 1 failed",
+    "busy_inputs_blocked": false,
+    "cancel_requested": false,
+    "input_resumed": true,
+    "terminal_restored": true,
+    "raw_vt_sha256": "fd4099dc6846bcee97fedcb7a462bf45884b2d251b776c946a0e2edbdcc41dd6"
+  },
+  "quick_move": {
+    "first_busy_ms": null,
+    "elapsed_ms": 82.62910001212731,
+    "frames": [],
+    "completed_status": "Items: 1 | Transfer complete: 1 succeeded / 0 failed",
+    "busy_inputs_blocked": false,
+    "cancel_requested": false,
+    "internal_clipboard_cleared": true,
+    "terminal_restored": true,
+    "raw_vt_sha256": "7464183c1cb1a0e78f94c2c913dd3fc2cf6231cc47ea6ca26e020fdfc6caec66"
+  },
+  "verification": {
+    "tests_passed": 935,
+    "test_threads": 1,
+    "doctests_ignored": 15,
+    "clippy": true,
+    "fmt": true,
+    "release_build": true,
+    "headless_sizes": [
+      [
+        80,
+        24
+      ],
+      [
+        18,
+        6
+      ]
+    ],
+    "windows_terminal_gui_confirmed": false,
+    "live_sftp_tested": false,
+    "clipboard_modification_explicitly_approved": true,
+    "basic_ui_without_clipboard": {
+      "real_process": true,
+      "navigation": true,
+      "search_and_cancel": true,
+      "exit_and_terminal_restoration": true,
+      "clipboard_used": false
+    },
+    "zip_regression": {
+      "elapsed_ms": 82.1157000027597,
+      "first_busy_ms": null,
+      "frames": [],
+      "busy_inputs_blocked": false,
+      "completed_status": "Items: 2 | Created ZIP (1 entries): D:\\asada\\tuif\\target\\transfer-check\\zip-regression\\quick\\files\\small.zip",
+      "terminal_restored": true,
+      "raw_vt_sha256": "c1e4bac7c476b8a44903c05f27a8b4c7b047578abaf3e0d115546e5bb7ea7cc6"
+    }
+  }
+}

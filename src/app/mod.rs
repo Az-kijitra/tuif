@@ -27,7 +27,9 @@ use crate::shared::schema::navigation::NavigationData;
 use crate::shared::schema::ui_state::UiStateData;
 use crate::viewer::{classify, text};
 mod actions;
+mod background;
 mod connection_keys;
+mod delete_confirmation;
 mod keyboard;
 mod menus;
 mod mouse;
@@ -62,7 +64,10 @@ impl AppState {
         app_notes.extend(cfg_load.external_apps_errors);
         let theme = cfg_load.theme;
         let general = cfg_load.general;
-        let layout = cfg_load.layout;
+        let mut layout = cfg_load.layout;
+        if let Some(width) = ui_state.tree_width_percent {
+            layout.tree_width_percent = width;
+        }
 
         let mut status_message = String::from("j/k:Move  Enter:Open  BS/-:Up  Tab:Tree  y/x/p:Yank/Cut/Paste  /:Search  ;:Actions  F10:Menu  q:Quit");
         if !rejected.is_empty() {
@@ -90,6 +95,7 @@ impl AppState {
             term_width: 100,
             term_height: 28,
             last_click: None,
+            tree_resize_origin: None,
             selected_paths: HashSet::new(),
             drives,
             expanded_dirs: HashSet::new(),
@@ -102,6 +108,8 @@ impl AppState {
             keymap,
             external_apps,
             clipboard: None,
+            clipboard_sequence: None,
+            clipboard_exported: false,
             search_query: String::new(),
             search_regex: false,
             overlay: OverlayMode::None,
@@ -116,6 +124,7 @@ impl AppState {
             remote_dir: None,
             pending_handshake: None,
             active_transfer: None,
+            background_operation: None,
             theme,
             general,
             layout,
@@ -153,6 +162,9 @@ impl AppState {
 
     /// Updates `list_rows_per_col`, `term_width`, and `term_height` from the current terminal dimensions.
     pub fn update_viewport_size(&mut self, term_width: u16, term_height: u16) {
+        if (self.term_width, self.term_height) != (term_width, term_height) {
+            self.cancel_tree_resize();
+        }
         self.term_width = term_width;
         self.term_height = term_height;
         let top_rows = 1 + if self.search_query.is_empty() { 1 } else { 2 };

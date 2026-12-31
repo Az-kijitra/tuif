@@ -6,7 +6,7 @@ impl AppState {
     pub(super) fn execute_menubar_item(&mut self, cat_idx: usize, item_idx: usize) {
         match cat_idx {
             0 => {
-                // File: Open, Open with Default App, Run Script, New File, New Folder, Rename, Delete, Create ZIP, Extract ZIP, [External CUI tools...], Exit, Exit & Cd
+                // File: Open in tuif, Open with Windows Default App, Run Script, New File, New Folder, Rename, Delete, Create ZIP, Extract ZIP, [External CUI tools...], Exit, Exit & Cd
                 let ext_count = self.external_apps.len();
                 match item_idx {
                     0 => self.execute_action(ActionId::Open),
@@ -185,66 +185,9 @@ impl AppState {
                     }
                 }
             }
-            InputPromptKind::ZipCreate => {
-                let target_paths = self.operation_targets();
-                let base_dir_path = if self.focus_pane == FocusPane::Tree {
-                    target_paths
-                        .first()
-                        .and_then(|p| p.parent().map(Path::to_path_buf))
-                        .unwrap_or_else(|| self.current_dir.clone())
-                } else {
-                    self.current_dir.clone()
-                };
-                let targets: Vec<String> = target_paths
-                    .into_iter()
-                    .map(|p| p.to_string_lossy().into_owned())
-                    .collect();
-                let base_dir = base_dir_path.to_string_lossy().into_owned();
-                let hooks = crate::archive::create::CreateHooks::none();
-                match crate::archive::guarded::create_guarded(
-                    &targets, trimmed, &base_dir, true, &hooks,
-                ) {
-                    Ok(res) => {
-                        self.reload_dir();
-                        self.status_message = format!(
-                            "Created ZIP ({} entries): {}",
-                            res.entries,
-                            res.output_path.display()
-                        );
-                    }
-                    Err(e) => {
-                        self.status_message = format!("ZIP compression error: {}", e.message);
-                    }
-                }
-            }
+            InputPromptKind::ZipCreate => self.start_zip_create(trimmed.to_string()),
             InputPromptKind::ZipExtract { zip_path } => {
-                let zip_str = zip_path.to_string_lossy().into_owned();
-                let base_dir = self.current_dir.to_string_lossy().into_owned();
-                let env = crate::archive::extract_plan::ExtractEnv::real();
-                let hooks = crate::archive::extract::ExtractHooks::none();
-                let resolutions = std::collections::HashMap::new();
-                match crate::archive::guarded::extract_guarded(
-                    &zip_str,
-                    trimmed,
-                    &base_dir,
-                    &env,
-                    &resolutions,
-                    &hooks,
-                ) {
-                    Ok(res) => {
-                        self.reload_dir();
-                        self.status_message = format!(
-                            "Extracted ZIP ({} files): {}",
-                            res.extracted,
-                            res.destination.display()
-                        );
-                    }
-                    Err(e) => {
-                        self.status_message = format!("ZIP extraction error: {}", e.message);
-                    }
-                }
-            }
-            InputPromptKind::ConfirmDelete { .. } | InputPromptKind::ConfirmDeleteRemote { .. } => {
+                self.start_zip_extract(zip_path, trimmed.to_string());
             }
         }
     }

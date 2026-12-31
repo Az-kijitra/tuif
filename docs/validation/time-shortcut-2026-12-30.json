@@ -1,0 +1,29 @@
+{
+  "exe_sha256": "775127841ea0f96ea5db4218f67663e36f92ac9c6908e7941ccccfc6fda087d8",
+  "viewport": [
+    120,
+    28
+  ],
+  "expected_formatted_timestamp": "2026/01/02 03:04",
+  "raw_timestamp": 1767323040,
+  "shortcut": "Ctrl+T",
+  "ctrl_t_show": true,
+  "ctrl_t_hide": true,
+  "view_menu_shows_ctrl_t": true,
+  "visible_after_restart": true,
+  "terminal_restored": true,
+  "powershell_request_checked_by_integration_test": true,
+  "windows_terminal_settings_modified": false,
+  "timestamp_timezone_changed": false,
+  "installed_binary_sha256": "355280cb1138f438b9a8bb7af957383bb08d97685f075416e2b86cf65798a3cd",
+  "installed_binary_updated": false,
+  "verification": {
+    "shortcut_tests_passed": 4,
+    "related_unit_tests_passed": 13,
+    "toggle_action_tests_passed": 1,
+    "fmt": true,
+    "clippy_all_targets": true,
+    "release_build": true,
+    "windows_terminal_gui_automated": false
+  }
+}

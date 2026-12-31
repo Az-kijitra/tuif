@@ -4,6 +4,15 @@ use super::*;
 
 impl AppState {
     pub fn handle_key_event(&mut self, ev: KeyEvent) {
+        if self.is_operation_running() {
+            return;
+        }
+        if self.tree_resize_origin.is_some() {
+            self.cancel_tree_resize();
+            if ev.code == KeyCode::Esc {
+                return;
+            }
+        }
         if let Some(transfer) = self.active_transfer.as_mut() {
             if let Some(prompt) = transfer.conflict_prompt.as_mut() {
                 let choice = match ev.code {
@@ -38,7 +47,6 @@ impl AppState {
                 if let Some(chosen) = choice {
                     if chosen == ConflictChoice::Cancel {
                         transfer.cancel_flag.store(true, Ordering::Relaxed);
-                        transfer.current_state.is_cancelling = true;
                         self.status_message = "Cancelling transfer...".to_string();
                     }
                     let _ = prompt.reply_tx.send(chosen);
@@ -49,7 +57,6 @@ impl AppState {
 
             if ev.code == KeyCode::Esc {
                 transfer.cancel_flag.store(true, Ordering::Relaxed);
-                transfer.current_state.is_cancelling = true;
                 self.status_message = "Cancelling transfer...".to_string();
             }
             return;
@@ -122,6 +129,12 @@ impl AppState {
     pub(super) fn handle_overlay_key(&mut self, ev: KeyEvent) {
         match self.overlay.clone() {
             OverlayMode::None => {}
+            OverlayMode::ConfirmDelete {
+                request,
+                confirm_selected,
+            } => {
+                self.overlay_key_delete(ev, request, confirm_selected);
+            }
             OverlayMode::Input {
                 kind,
                 title,
@@ -164,7 +177,7 @@ impl AppState {
         }
     }
 
-    /// Text prompts (rename, new file/folder, path bar, search, ZIP) and delete confirmations.
+    /// Text prompts (rename, new file/folder, path bar, search, ZIP).
     pub(super) fn overlay_key_input(
         &mut self,
         ev: KeyEvent,
@@ -172,58 +185,6 @@ impl AppState {
         title: String,
         mut buffer: String,
     ) {
-        if let InputPromptKind::ConfirmDelete { permanent, targets } = kind {
-            match ev.code {
-                KeyCode::Enter | KeyCode::Char('y') | KeyCode::Char('Y') => {
-                    let permanent = permanent || !self.general.delete_to_trash;
-                    let summary = if permanent {
-                        delete::delete_permanently(&targets)
-                    } else {
-                        delete::delete_to_trash(&targets)
-                    };
-                    self.overlay = OverlayMode::None;
-                    self.selected_paths.clear();
-                    self.reload_dir();
-                    self.status_message = format!(
-                        "Delete complete: {} succeeded / {} failed",
-                        summary.ok, summary.failed
-                    );
-                }
-                KeyCode::Esc | KeyCode::Char('n') | KeyCode::Char('N') => {
-                    self.overlay = OverlayMode::None;
-                }
-                _ => {}
-            }
-            return;
-        }
-        if let InputPromptKind::ConfirmDeleteRemote { targets } = kind {
-            match ev.code {
-                KeyCode::Enter | KeyCode::Char('y') | KeyCode::Char('Y') => {
-                    self.overlay = OverlayMode::None;
-                    if let Some(session) = &self.remote_session {
-                        let mut succeeded = 0;
-                        let mut failed = 0;
-                        for t in &targets {
-                            match session.remove_recursive(t) {
-                                Ok(()) => succeeded += 1,
-                                Err(_) => failed += 1,
-                            }
-                        }
-                        self.selected_paths.clear();
-                        self.reload_dir();
-                        self.status_message = format!(
-                            "Remote delete complete: {succeeded} succeeded / {failed} failed"
-                        );
-                    }
-                }
-                KeyCode::Esc | KeyCode::Char('n') | KeyCode::Char('N') => {
-                    self.overlay = OverlayMode::None;
-                }
-                _ => {}
-            }
-            return;
-        }
-
         match ev.code {
             KeyCode::Esc => {
                 if kind == InputPromptKind::Search {

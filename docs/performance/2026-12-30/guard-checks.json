@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "utc": "2026-12-30T08:55:29Z",
+  "os": "Windows-11-10.0.26200-SP0",
+  "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "logical_cpus": 12,
+  "python": "3.14.2",
+  "exe_sha256": "fbae89d30372edf4a4f9f125116e0d18521ebb5405e34ef89002c11e2c661fb5",
+  "core_exe_sha256": "06af35280340e6200bc38e845e1655e02ca003dda132b62eda13c309a67a7931",
+  "viewport": [
+    120,
+    28
+  ],
+  "results": [],
+  "guard_probe_sha256": "d2ef401e48563dab41d00835a3fb55567d1dd81b8aa451f65517e9fa767bdcd2",
+  "guard_checks": [
+    {
+      "mode": "normal",
+      "raw_restored": true,
+      "alternate_restored": true,
+      "cursor_restored": true
+    },
+    {
+      "mode": "error",
+      "raw_restored": true,
+      "alternate_restored": true,
+      "cursor_restored": true
+    },
+    {
+      "mode": "panic",
+      "raw_restored": true,
+      "alternate_restored": true,
+      "cursor_restored": true
+    },
+    {
+      "mode": "external",
+      "raw_restored": true,
+      "alternate_restored": true,
+      "cursor_restored": true
+    },
+    {
+      "mode": "external-error",
+      "raw_restored": true,
+      "alternate_restored": true,
+      "cursor_restored": true
+    },
+    {
+      "mode": "worker-panic",
+      "raw_restored": true,
+      "alternate_restored": true,
+      "cursor_restored": true
+    }
+  ]
+}

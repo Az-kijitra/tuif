@@ -39,7 +39,31 @@ pub fn validate_name(name: &str) -> Result<(), NameError> {
     if trimmed == "." || trimmed == ".." {
         return Err(NameError::InvalidName);
     }
-    if name.chars().any(|ch| FORBIDDEN_CHARS.contains(&ch)) {
+    let base = trimmed
+        .split('.')
+        .next()
+        .unwrap_or("")
+        .trim_end()
+        .to_uppercase();
+    let numbered_device = ["COM", "LPT"].iter().any(|prefix| {
+        base.strip_prefix(prefix).is_some_and(|suffix| {
+            matches!(
+                suffix,
+                "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
+            )
+        })
+    });
+    if matches!(
+        base.as_str(),
+        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
+    ) || numbered_device
+    {
+        return Err(NameError::InvalidName);
+    }
+    if name
+        .chars()
+        .any(|ch| FORBIDDEN_CHARS.contains(&ch) || ch.is_control())
+    {
         return Err(NameError::InvalidName);
     }
     Ok(())
@@ -112,5 +136,22 @@ mod tests {
     #[test]
     fn leading_and_trailing_whitespace_around_a_valid_name_is_not_by_itself_an_error() {
         assert_eq!(validate_name("  report.txt  "), Ok(()));
+    }
+    #[test]
+    fn windows_devices_and_control_characters_are_rejected() {
+        for name in [
+            "NUL",
+            "nul.txt",
+            "CON",
+            "AUX.txt",
+            "COM1",
+            "LPT9.log",
+            "COM¹.txt",
+            "a\0b",
+            "a\nb",
+        ] {
+            assert_eq!(validate_name(name), Err(NameError::InvalidName), "{name:?}");
+        }
+        assert!(validate_name("COM10.txt").is_ok());
     }
 }

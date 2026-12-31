@@ -1,0 +1,28 @@
+ File(F)   Edit(E)   View(V)   Go(G)    tuif                                                                            
+ Path: D:\asada\tuif\target\zip-check\runtime-1\round-trip\files                                                        
+ Search [Substr]: 00-source.zip                                                                                         
+┌ Drives / Tree (Tab | l:Exp┐┌ Files (1 items) [sort: name asc] ───────────────────────────────────────────────────────┐
+│    ▾ [-] tuif             ││  [Z] 00-source.zip                                                            3.4 MB    │
+│      ▸ [+] dist           ││                                                                                         │
+│      ▸ [+] docs           ││                                                                                         │
+│      ▸ [+] examples       ││                                                                                         │
+│      ▸ [+] specs          ││                                                                                         │
+│      ▸ [+] src            ││                                                                                         │
+│      ▾ [-] target         ││                                                                                         │
+│        ▸ [+] debug        ││                                                                                         │
+│        ▸ [+] delete-check ││                                                                                         │
+│        ▸ [+] dev-bootstrap││                                                                                         │
+│        ▸ [+] perf-baseline││                                                                                         │
+│        ▸ [+] perf-list-tre││                                                                                         │
+│        ▸ [+] release      ││                                                                                         │
+│        ▸ [+] tmp          ││                                                                                         │
+│        ▾ [-] zip-check    ││                                                                                         │
+│          ▸ [+] config     ││                                                                                         │
+│          ▾ [-] runtime-1  ││                                                                                         │
+│            ▾ [-] round-tri││                                                                                         │
+│              ▸ [+] appdata││                                                                                         │
+│              ▾ [-] files  ││                                                                                         │
+│                ▸ [+] 00-so││                                                                                         │
+│      ▸ [+] tests          ││                                                                                         │
+└───────────────────────────┘└─────────────────────────────────────────────────────────────────────────────────────────┘
+ | Extracting ZIP...                                                                                                    

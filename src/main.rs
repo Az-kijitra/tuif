@@ -7,17 +7,16 @@ use std::io::{self, stdout};
 use std::path::PathBuf;
 use std::time::Duration;
 
-use crossterm::event::{self, DisableMouseCapture, EnableMouseCapture, Event, KeyEventKind};
-use crossterm::execute;
-use crossterm::terminal::{
-    disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen,
-};
+use crossterm::event::{self, Event, KeyEventKind};
 use ratatui::backend::CrosstermBackend;
-use ratatui::Terminal;
+use ratatui::{Terminal, TerminalOptions, Viewport};
 
 use tuif::app::AppState;
 use tuif::external_apps::{run_fuzzy_finder, spawn_cui_blocking};
 use tuif::tui;
+use tuif::tui::terminal_session::TerminalSession;
+
+mod terminal_viewport;
 
 struct CliArgs {
     start_dir: PathBuf,
@@ -70,11 +69,6 @@ fn parse_args() -> CliArgs {
         open_config_dir,
         init_config,
     }
-}
-
-fn restore_terminal() {
-    let _ = disable_raw_mode();
-    let _ = execute!(stdout(), DisableMouseCapture, LeaveAlternateScreen);
 }
 
 fn main() -> io::Result<()> {
@@ -168,44 +162,44 @@ fn main() -> io::Result<()> {
         return Ok(());
     }
 
-    // Install panic hook so terminal raw mode / alternate screen is always restored
-    let default_hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |info| {
-        restore_terminal();
-        default_hook(info);
-    }));
-
-    enable_raw_mode()?;
-    let mut out = stdout();
-    execute!(out, EnterAlternateScreen, EnableMouseCapture)?;
-    let backend = CrosstermBackend::new(out);
-    let mut terminal = Terminal::new(backend)?;
+    // Own terminal state before the first operation that changes it. The guard
+    // outlives Ratatui's Terminal and protects every subsequent ? return.
+    let mut terminal_session = TerminalSession::new()?;
+    terminal_session.install_panic_hook();
+    terminal_session.enter()?;
+    let backend = CrosstermBackend::new(stdout());
+    let mut viewport = terminal_viewport::visible_area()?;
+    let mut terminal = Terminal::with_options(
+        backend,
+        TerminalOptions {
+            viewport: Viewport::Fixed(viewport),
+        },
+    )?;
 
     let mut app = AppState::new(cli.start_dir);
 
     while !app.should_quit {
+        app.poll_background_operation();
         app.poll_active_transfer();
 
-        if let Ok(size) = terminal.size() {
-            app.update_viewport_size(size.width, size.height);
+        let visible_area = terminal_viewport::visible_area()?;
+        if visible_area != viewport {
+            terminal.resize(visible_area)?;
+            viewport = visible_area;
         }
+        app.update_viewport_size(viewport.width, viewport.height);
         terminal.draw(|frame| tui::draw(frame, &app))?;
 
         // Check if an external CUI tool (`pwsh`, `nvim`, `lazygit`, `bat`) was requested
         if let Some(launch) = app.pending_launch.take() {
-            restore_terminal();
-            let res = spawn_cui_blocking(
-                &launch.exe,
-                &launch.args,
-                &launch.working_dir,
-                launch.pause_on_exit,
-            );
-            enable_raw_mode()?;
-            execute!(
-                terminal.backend_mut(),
-                EnterAlternateScreen,
-                EnableMouseCapture
-            )?;
+            let res = terminal_session.with_suspended(|| {
+                spawn_cui_blocking(
+                    &launch.exe,
+                    &launch.args,
+                    &launch.working_dir,
+                    launch.pause_on_exit,
+                )
+            })?;
             terminal.clear()?;
             app.reload_dir();
             match res {
@@ -221,14 +215,7 @@ fn main() -> io::Result<()> {
 
         // Check if a fuzzy search (`fzf` + `rg` + `bat`) was requested
         if let Some(fuzzy_req) = app.pending_fuzzy.take() {
-            restore_terminal();
-            let res = run_fuzzy_finder(&fuzzy_req);
-            enable_raw_mode()?;
-            execute!(
-                terminal.backend_mut(),
-                EnterAlternateScreen,
-                EnableMouseCapture
-            )?;
+            let res = terminal_session.with_suspended(|| run_fuzzy_finder(&fuzzy_req))?;
             terminal.clear()?;
             match res {
                 Ok(Some(sel)) => {
@@ -246,7 +233,7 @@ fn main() -> io::Result<()> {
             continue;
         }
 
-        let poll_timeout = if app.active_transfer.is_some() {
+        let poll_timeout = if app.active_transfer.is_some() || app.is_operation_running() {
             Duration::from_millis(50)
         } else {
             Duration::from_millis(100)
@@ -263,15 +250,12 @@ fn main() -> io::Result<()> {
                 Event::Mouse(mouse_event) => {
                     app.handle_mouse_event(mouse_event);
                 }
-                Event::Resize(w, h) => {
-                    app.update_viewport_size(w, h);
-                }
                 _ => {}
             }
         }
     }
 
-    restore_terminal();
+    terminal_session.restore()?;
 
     if app.should_cd_on_exit {
         if let Some(out_file) = cli.choosedir_file {

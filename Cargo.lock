@@ -2485,6 +2485,7 @@ dependencies = [
  "toml",
  "trash",
  "unicode-width 0.2.0",
+ "windows 0.62.2",
  "windows-sys 0.61.2",
  "zip",
 ]

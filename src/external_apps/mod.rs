@@ -9,6 +9,15 @@ use std::process::{Command, Stdio};
 
 use crate::keymap::KeyChord;
 
+mod explorer;
+pub use explorer::explorer_directory_target;
+mod scripts;
+pub use scripts::{
+    build_elevated_script_params, build_script_user_command, detect_script_kind,
+    is_runnable_script, resolve_cmd_executable, resolve_powershell_executable, run_script_as_admin,
+    ScriptKind,
+};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExternalAppEntry {
     pub name: String,
@@ -18,6 +27,13 @@ pub struct ExternalAppEntry {
     pub key: Option<Vec<KeyChord>>,
     pub key_label: String,
     pub is_gui: bool,
+}
+
+impl ExternalAppEntry {
+    pub fn is_builtin_explorer(&self) -> bool {
+        self.name.eq_ignore_ascii_case("Open Explorer")
+            && explorer::is_explorer_program(Path::new(&self.program))
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -119,7 +135,7 @@ pub fn default_external_apps() -> Vec<ExternalAppEntry> {
             name: "Open Explorer".to_string(),
             program: "explorer.exe".to_string(),
             args: vec!["{dir}".to_string()],
-            args_for_file: Some(vec!["/select,{path}".to_string()]),
+            args_for_file: None,
             key: KeyChord::parse_list("Ctrl+Alt+E").ok(),
             key_label: "Ctrl+Alt+E".to_string(),
             is_gui: true,
@@ -302,8 +318,29 @@ pub fn spawn_gui_nonblocking(
     args: &[String],
     working_dir: &Path,
 ) -> Result<(), String> {
-    Command::new(exe)
-        .args(args)
+    let mut command = Command::new(exe);
+    #[cfg(windows)]
+    let explorer_folder = {
+        use std::os::windows::process::CommandExt;
+
+        if explorer::is_explorer_program(exe)
+            && args.len() == 1
+            && Path::new(&args[0]).is_absolute()
+        {
+            // Explorer parses its command line itself, rather than using CRT
+            // escaping. Quote the folder literally, including its final slash.
+            command.raw_arg(explorer::quote_folder_argument(&args[0])?);
+            true
+        } else {
+            false
+        }
+    };
+    #[cfg(not(windows))]
+    let explorer_folder = false;
+    if !explorer_folder {
+        command.args(args);
+    }
+    command
         .current_dir(working_dir)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -384,197 +421,6 @@ pub fn open_with_default_app(path: &Path) -> Result<(), String> {
         .spawn()
         .map(|_| ())
         .map_err(|e| format!("Failed to open '{}': {e}", path.display()))
-}
-
-/// Supported script types that can be executed directly from `tuif`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ScriptKind {
-    /// PowerShell script (`.ps1`).
-    PowerShell,
-    /// Windows batch script (`.bat`, `.cmd`).
-    Batch,
-}
-
-/// Detects whether `path` has a runnable script extension (`.ps1`, `.bat`, `.cmd`).
-pub fn detect_script_kind(path: &Path) -> Option<ScriptKind> {
-    let ext = path.extension()?.to_str()?;
-    if ext.eq_ignore_ascii_case("ps1") {
-        Some(ScriptKind::PowerShell)
-    } else if ext.eq_ignore_ascii_case("bat") || ext.eq_ignore_ascii_case("cmd") {
-        Some(ScriptKind::Batch)
-    } else {
-        None
-    }
-}
-
-/// Returns `true` when `path` has a runnable script extension (`.ps1`, `.bat`, `.cmd`).
-pub fn is_runnable_script(path: &Path) -> bool {
-    detect_script_kind(path).is_some()
-}
-
-/// Resolves PowerShell executable, preferring PowerShell 7 (`pwsh.exe`) over Windows PowerShell (`powershell.exe`).
-pub fn resolve_powershell_executable() -> Option<PathBuf> {
-    if let Some(exe) = resolve_executable("pwsh.exe") {
-        return Some(exe);
-    }
-    if let Some(exe) = resolve_executable("powershell.exe") {
-        return Some(exe);
-    }
-    let fallback = PathBuf::from(r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe");
-    if fallback.is_file() {
-        Some(fallback)
-    } else {
-        None
-    }
-}
-
-/// Resolves `cmd.exe` from `COMSPEC`, `PATH`, or the standard System32 location.
-pub fn resolve_cmd_executable() -> PathBuf {
-    if let Some(comspec) = env::var_os("COMSPEC") {
-        let p = PathBuf::from(comspec);
-        if p.is_file() {
-            return p;
-        }
-    }
-    if let Some(exe) = resolve_executable("cmd.exe") {
-        return exe;
-    }
-    PathBuf::from(r"C:\Windows\System32\cmd.exe")
-}
-
-/// Builds `(exe, args, working_dir)` for running a `.ps1`, `.bat`, or `.cmd` script
-/// inline in the current terminal as the standard (non-admin) user.
-pub fn build_script_user_command(path: &Path) -> Result<(PathBuf, Vec<String>, PathBuf), String> {
-    let kind = detect_script_kind(path).ok_or_else(|| {
-        format!(
-            "Not a runnable script (.ps1, .bat, .cmd): {}",
-            path.display()
-        )
-    })?;
-    let working_dir = path
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .map(Path::to_path_buf)
-        .unwrap_or_else(|| PathBuf::from("."));
-    let script_str = path.to_string_lossy().into_owned();
-
-    match kind {
-        ScriptKind::PowerShell => {
-            let exe = resolve_powershell_executable().ok_or_else(|| {
-                "Neither pwsh.exe nor powershell.exe was found on this system".to_string()
-            })?;
-            let args = vec![
-                "-NoProfile".to_string(),
-                "-ExecutionPolicy".to_string(),
-                "Bypass".to_string(),
-                "-File".to_string(),
-                script_str,
-            ];
-            Ok((exe, args, working_dir))
-        }
-        ScriptKind::Batch => {
-            let exe = resolve_cmd_executable();
-            // `call` as the first token after `/C` prevents cmd.exe from stripping quotes around
-            // paths containing spaces or special characters such as `&`.
-            let args = vec!["/C".to_string(), "call".to_string(), script_str];
-            Ok((exe, args, working_dir))
-        }
-    }
-}
-
-fn escape_ps_single_quoted(s: &str) -> String {
-    s.replace('\'', "''")
-}
-
-/// Builds `(exe, lpParameters, working_dir)` for running a `.ps1`, `.bat`, or `.cmd` script
-/// in a newly elevated (Administrator / UAC) console window that pauses before closing.
-pub fn build_elevated_script_params(path: &Path) -> Result<(PathBuf, String, PathBuf), String> {
-    let kind = detect_script_kind(path).ok_or_else(|| {
-        format!(
-            "Not a runnable script (.ps1, .bat, .cmd): {}",
-            path.display()
-        )
-    })?;
-    let working_dir = path
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .map(Path::to_path_buf)
-        .unwrap_or_else(|| PathBuf::from("."));
-    let script_str = path.to_string_lossy();
-    let dir_str = working_dir.to_string_lossy();
-
-    match kind {
-        ScriptKind::PowerShell => {
-            let exe = resolve_powershell_executable().ok_or_else(|| {
-                "Neither pwsh.exe nor powershell.exe was found on this system".to_string()
-            })?;
-            // UAC elevation often resets the initial working directory to System32, so
-            // explicitly `Set-Location` to the script's directory and pause before exiting.
-            let ps_dir = escape_ps_single_quoted(&dir_str);
-            let ps_script = escape_ps_single_quoted(&script_str);
-            let params = format!(
-                "-NoProfile -ExecutionPolicy Bypass -Command \"Set-Location -LiteralPath '{ps_dir}'; try {{ & '{ps_script}' }} finally {{ Write-Host ''; Read-Host 'Press Enter to close' }}\""
-            );
-            Ok((exe, params, working_dir))
-        }
-        ScriptKind::Batch => {
-            let exe = resolve_cmd_executable();
-            // Explicitly `cd /d` to the script folder, `call` the script so control returns
-            // afterward, then `pause` so the user can inspect output before the window closes.
-            let params =
-                format!("/C \"cd /d \"{dir_str}\" & call \"{script_str}\" & echo. & pause\"");
-            Ok((exe, params, working_dir))
-        }
-    }
-}
-
-/// Runs a `.ps1`, `.bat`, or `.cmd` script with Administrator privileges (UAC prompt)
-/// in a new elevated console window.
-#[cfg(windows)]
-pub fn run_script_as_admin(path: &Path) -> Result<(), String> {
-    use std::os::windows::ffi::OsStrExt;
-    use windows_sys::Win32::UI::Shell::ShellExecuteW;
-    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-
-    const SE_ERR_ACCESSDENIED: isize = 5;
-
-    let (exe, params, working_dir) = build_elevated_script_params(path)?;
-
-    let to_wide =
-        |s: &std::ffi::OsStr| -> Vec<u16> { s.encode_wide().chain(std::iter::once(0)).collect() };
-    let verb_w = to_wide(std::ffi::OsStr::new("runas"));
-    let file_w = to_wide(exe.as_os_str());
-    let params_w = to_wide(std::ffi::OsStr::new(&params));
-    let dir_w = to_wide(working_dir.as_os_str());
-
-    // SAFETY: all string pointers are valid NUL-terminated UTF-16 buffers that outlive the call.
-    let ret = unsafe {
-        ShellExecuteW(
-            std::ptr::null_mut(),
-            verb_w.as_ptr(),
-            file_w.as_ptr(),
-            params_w.as_ptr(),
-            dir_w.as_ptr(),
-            SW_SHOWNORMAL,
-        )
-    } as isize;
-
-    if ret > 32 {
-        return Ok(());
-    }
-    if ret == SE_ERR_ACCESSDENIED {
-        return Err("Administrator elevation cancelled or denied (UAC)".to_string());
-    }
-    Err(format!(
-        "Failed to run '{}' as Administrator (ShellExecute error {ret})",
-        path.display()
-    ))
-}
-
-#[cfg(not(windows))]
-pub fn run_script_as_admin(path: &Path) -> Result<(), String> {
-    let _ = path;
-    Err("Running scripts as Administrator (UAC) is only supported on Windows".to_string())
 }
 
 /// Runs the resolved CUI process synchronously with inherited stdio (caller suspends TUI before calling).
@@ -1153,129 +999,5 @@ mod tests {
         let lines_hidden: Vec<&str> = out_with_hidden.lines().collect();
         assert!(lines_hidden.contains(&".hidden_dir"));
         assert!(!lines_hidden.iter().any(|l| l.contains(".git")));
-    }
-
-    #[test]
-    fn detect_script_kind_matches_ps1_bat_and_cmd_case_insensitively() {
-        assert_eq!(
-            detect_script_kind(Path::new("deploy.ps1")),
-            Some(ScriptKind::PowerShell)
-        );
-        assert_eq!(
-            detect_script_kind(Path::new("INSTALL.PS1")),
-            Some(ScriptKind::PowerShell)
-        );
-        assert_eq!(
-            detect_script_kind(Path::new("build.bat")),
-            Some(ScriptKind::Batch)
-        );
-        assert_eq!(
-            detect_script_kind(Path::new("RUN.CMD")),
-            Some(ScriptKind::Batch)
-        );
-        assert_eq!(detect_script_kind(Path::new("notes.txt")), None);
-        assert_eq!(detect_script_kind(Path::new("app.exe")), None);
-        assert_eq!(detect_script_kind(Path::new("Makefile")), None);
-    }
-
-    #[test]
-    fn build_script_user_command_formats_powershell_and_batch() {
-        let ps_path = Path::new(r"C:\work\my scripts\install.ps1");
-        let (exe, args, cwd) = build_script_user_command(ps_path).unwrap();
-        let exe_name = exe.file_name().unwrap().to_string_lossy().to_lowercase();
-        assert!(exe_name == "pwsh.exe" || exe_name == "powershell.exe");
-        assert_eq!(
-            args,
-            vec![
-                "-NoProfile",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-File",
-                r"C:\work\my scripts\install.ps1"
-            ]
-        );
-        assert_eq!(cwd, PathBuf::from(r"C:\work\my scripts"));
-
-        let bat_path = Path::new(r"C:\work\a & b\run.bat");
-        let (exe, args, cwd) = build_script_user_command(bat_path).unwrap();
-        assert!(exe
-            .file_name()
-            .unwrap()
-            .to_string_lossy()
-            .eq_ignore_ascii_case("cmd.exe"));
-        assert_eq!(args, vec!["/C", "call", r"C:\work\a & b\run.bat"]);
-        assert_eq!(cwd, PathBuf::from(r"C:\work\a & b"));
-
-        assert!(build_script_user_command(Path::new("readme.md")).is_err());
-    }
-
-    #[test]
-    fn build_elevated_script_params_escapes_quotes_and_sets_working_dir() {
-        let ps_path = Path::new(r"C:\work\Tom's Scripts\setup.ps1");
-        let (exe, params, cwd) = build_elevated_script_params(ps_path).unwrap();
-        let exe_name = exe.file_name().unwrap().to_string_lossy().to_lowercase();
-        assert!(exe_name == "pwsh.exe" || exe_name == "powershell.exe");
-        assert!(params.contains("-ExecutionPolicy Bypass"));
-        assert!(params.contains("Set-Location -LiteralPath 'C:\\work\\Tom''s Scripts'"));
-        assert!(params.contains("& 'C:\\work\\Tom''s Scripts\\setup.ps1'"));
-        assert!(params.contains("Read-Host 'Press Enter to close'"));
-        assert_eq!(cwd, PathBuf::from(r"C:\work\Tom's Scripts"));
-
-        let bat_path = Path::new(r"C:\work\my dir\run.cmd");
-        let (exe, params, cwd) = build_elevated_script_params(bat_path).unwrap();
-        assert!(exe
-            .file_name()
-            .unwrap()
-            .to_string_lossy()
-            .eq_ignore_ascii_case("cmd.exe"));
-        assert_eq!(
-            params,
-            r#"/C "cd /d "C:\work\my dir" & call "C:\work\my dir\run.cmd" & echo. & pause""#
-        );
-        assert_eq!(cwd, PathBuf::from(r"C:\work\my dir"));
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn user_script_commands_execute_real_ps1_and_bat_in_special_path() {
-        let tmp = tempfile::tempdir().unwrap();
-        let special_dir = tmp.path().join("dir with spaces & 日本語");
-        std::fs::create_dir_all(&special_dir).unwrap();
-
-        // 1. PowerShell script
-        let ps_script = special_dir.join("hello.ps1");
-        let ps_marker = special_dir.join("ps_ok.txt");
-        std::fs::write(
-            &ps_script,
-            "Set-Content -Path 'ps_ok.txt' -Value 'PS_RAN'\n",
-        )
-        .unwrap();
-        let (exe, args, cwd) = build_script_user_command(&ps_script).unwrap();
-        let status = Command::new(&exe)
-            .args(&args)
-            .current_dir(&cwd)
-            .status()
-            .unwrap();
-        assert!(status.success(), "ps1 execution failed");
-        assert_eq!(
-            std::fs::read_to_string(&ps_marker).unwrap().trim(),
-            "PS_RAN"
-        );
-
-        // 2. Batch script
-        let bat_script = special_dir.join("hello.bat");
-        let bat_marker = special_dir.join("bat_ok.txt");
-        std::fs::write(&bat_script, "@echo off\r\necho BAT_RAN> bat_ok.txt\r\n").unwrap();
-        let (exe, args, cwd) = build_script_user_command(&bat_script).unwrap();
-        let status = Command::new(&exe)
-            .args(&args)
-            .current_dir(&cwd)
-            .status()
-            .unwrap();
-        assert!(status.success(), "bat execution failed");
-        assert_eq!(
-            std::fs::read_to_string(&bat_marker).unwrap().trim(),
-            "BAT_RAN"
-        );
     }
 }

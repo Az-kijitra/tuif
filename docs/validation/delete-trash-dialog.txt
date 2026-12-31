@@ -1,0 +1,11 @@
+┌ Move to Recycle Bin ───────────────────────────────────────────────┐
+│Move 1 item(s) to Trash?                                            │
+│You can restore these items from the Recycle Bin.                   │
+│  generated-delete-test.txt                                         │
+│                                                                    │
+│                                                                    │
+│                                                                    │
+│                       [ Delete ]  [ Cancel ]                       │
+│                                                                    │
+│          Tab/Arrows: select   Enter: choose   Esc: cancel          │
+└────────────────────────────────────────────────────────────────────┘

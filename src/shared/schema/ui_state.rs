@@ -13,9 +13,8 @@
 
 use serde::{Deserialize, Serialize};
 
-/// R-77-1: the six fields `ui-state.toml` persists. Nothing else (sort-menu
-/// open state, tree expansion, selection/focus, search) is saved (R-77-1
-/// last sentence).
+/// Display preferences and the optional mouse-resized tree width. Transient
+/// state (open menus, tree expansion, selection/focus, search) is not saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UiStateData {
     /// R-74: hidden-file visibility. Default false (not shown).
@@ -36,6 +35,9 @@ pub struct UiStateData {
     /// R-30/R-31: "asc" / "desc". Default "asc".
     #[serde(default = "default_sort_order")]
     pub sort_order: String,
+    /// Splitter width override (10-50%). None uses config.toml's layout setting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tree_width_percent: Option<u16>,
 }
 
 fn default_ui_show_hidden() -> bool {
@@ -66,6 +68,7 @@ impl Default for UiStateData {
             ui_show_tree: default_ui_show_tree(),
             sort_key: default_sort_key(),
             sort_order: default_sort_order(),
+            tree_width_percent: None,
         }
     }
 }
@@ -94,14 +97,14 @@ mod tests {
                 ui_show_tree: true,
                 sort_key: "name".to_string(),
                 sort_order: "asc".to_string(),
+                tree_width_percent: None,
             }
         );
     }
 
-    // R-77: all six fields round-trip through TOML under their documented
-    // snake_case names.
+    // Display preferences and the splitter override round-trip through TOML.
     #[test]
-    fn toml_round_trip_uses_the_six_documented_keys() {
+    fn toml_round_trip_preserves_preferences_and_optional_splitter_width() {
         let d = UiStateData {
             ui_show_hidden: true,
             ui_show_size: false,
@@ -109,6 +112,7 @@ mod tests {
             ui_show_tree: false,
             sort_key: "size".to_string(),
             sort_order: "desc".to_string(),
+            tree_width_percent: Some(35),
         };
         let s = toml::to_string_pretty(&d).expect("serialize");
         for key in [
@@ -118,6 +122,7 @@ mod tests {
             "ui_show_tree",
             "sort_key",
             "sort_order",
+            "tree_width_percent",
         ] {
             assert!(s.contains(key), "missing {key} in: {s}");
         }

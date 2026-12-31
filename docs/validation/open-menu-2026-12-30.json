@@ -1,0 +1,44 @@
+{
+  "exe_sha256": "355280cb1138f438b9a8bb7af957383bb08d97685f075416e2b86cf65798a3cd",
+  "file": "D:\\asada\\tuif\\target\\open-menu-check\\runtime-2\\files\\00-tuif-open-daac3e54.txt",
+  "marker": "TUIF_OPEN_CHECK_daac3e54",
+  "file_sha256": "20416e677338b237aa470dc8bab7cc4abf91e6c575bf94a8f1cc984c51fe2652",
+  "viewport_sizes": [
+    [
+      120,
+      28
+    ],
+    [
+      80,
+      24
+    ]
+  ],
+  "action_menu_labels": true,
+  "file_menu_labels": true,
+  "menu_labels_complete_at_80_columns": true,
+  "internal_viewer_content_verified": true,
+  "folder_navigation": true,
+  "windows_shell_launch_succeeded": true,
+  "tuif_stayed_in_file_list": true,
+  "terminal_restored": true,
+  "windows_default_app": {
+    "association_extension": ".txt",
+    "resolved_executable": "C:\\WINDOWS\\system32\\NOTEPAD.EXE",
+    "observed_window_app": "Microsoft.WindowsNotepad_8wekyb3d8bbwe!App",
+    "observed_window_title": "00-tuif-open-daac3e54.txt - メモ帳",
+    "visible_marker_verified": true,
+    "visible_second_line_verified": true,
+    "only_generated_tab_closed": null,
+    "association_modified": false,
+    "cleanup_status": "Not verified: user stopped Computer Use with physical Escape during tab cleanup; no further GUI actions taken."
+  },
+  "verification": {
+    "fmt": true,
+    "clippy_all_targets": true,
+    "release_build": true,
+    "mouse_tests_passed": 21,
+    "overlay_tests_passed": 20,
+    "tui_workflow_tests_passed": 12,
+    "terminal_gui_automated": false
+  }
+}

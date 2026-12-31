@@ -1,0 +1,28 @@
+ File(F)   Edit(E)   View(V)   Go(G)    tuif                                                                            
+ Path: D:\asada\tuif\target\delete-check\runtime-3\slow\files                                                           
+┌ Drives / Tree (Tab | l:Exp┐┌ Files (3 items) [sort: name asc] ───────────────────────────────────────────────────────┐
+│  ▸ [+] asada              ││  [/] 00-delete-me                                                             <DIR>     │
+│  ▾ [-] asada              ││  [/] 10-browse                                                                <DIR>     │
+│    ▸ [+] application      ││  - keep.txt                                                                   4 B       │
+│    ▸ [+] Management Server││                                                                                         │
+│    ▸ [+] MEMO             ││                                                                                         │
+│    ▾ [-] tuif             ││                                                                                         │
+│      ▸ [+] dist           ││                                                                                         │
+│      ▸ [+] docs           ││                                                                                         │
+│      ▸ [+] examples       ││                                                                                         │
+│      ▸ [+] specs          ││                                                                                         │
+│      ▸ [+] src            ││                                                                                         │
+│      ▾ [-] target         ││                                                                                         │
+│        ▸ [+] debug        ││                                                                                         │
+│        ▾ [-] delete-check ││                                                                                         │
+│          ▸ [+] config     ││                                                                                         │
+│          ▸ [+] runtime-1  ││                                                                                         │
+│          ▸ [+] runtime-2  ││                                                                                         │
+│          ▾ [-] runtime-3  ││                                                                                         │
+│            ▾ [-] slow     ││                                                                                         │
+│              ▸ [+] appdata││                                                                                         │
+│              ▾ [-] files  ││                                                                                         │
+│                ▸ [+] 00-de││                                                                                         │
+│                ▾ [-] 10-br││                                                                                         │
+└───────────────────────────┘└─────────────────────────────────────────────────────────────────────────────────────────┘
+ | Deleting...                                                                                                          

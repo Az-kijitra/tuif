@@ -3,15 +3,17 @@
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Borders, Cell, Clear, Gauge, List, ListItem, Paragraph, Row, Table};
+use ratatui::widgets::{Block, Borders, Cell, Clear, List, ListItem, Paragraph, Row, Table};
 use ratatui::Frame;
 use unicode_width::UnicodeWidthStr;
 
+pub mod delete_confirmation;
 pub mod icons;
+pub mod terminal_session;
 
 use crate::app::{
     normalize_tree_key, tree_node_key, AppState, ClipMode, ConflictPromptData, FocusPane,
-    OverlayMode, TransferProgressState,
+    OverlayMode,
 };
 use crate::fs::query::EntryType;
 use crate::remote::profile::ConnectionProfile;
@@ -53,6 +55,12 @@ pub fn draw(frame: &mut Frame, app: &AppState) {
     // Draw modal overlays on top
     match &app.overlay {
         OverlayMode::None | OverlayMode::Viewer { .. } => {}
+        OverlayMode::ConfirmDelete {
+            request,
+            confirm_selected,
+        } => {
+            delete_confirmation::draw(frame, area, request, *confirm_selected, &app.theme);
+        }
         OverlayMode::Input { title, buffer, .. } => {
             draw_input_modal(frame, area, title, buffer, &app.theme);
         }
@@ -124,8 +132,8 @@ pub fn draw(frame: &mut Frame, app: &AppState) {
         }
         OverlayMode::ActionMenu { cursor } => {
             let mut items = vec![
-                "Open (Enter)".to_string(),
-                "Open with Default App (o / Shift+Enter)".to_string(),
+                "Open in tuif (Enter)".to_string(),
+                "Open with Windows Default App (o / Shift+Enter)".to_string(),
                 "Run Script... (e)".to_string(),
                 "Copy / Yank (y)".to_string(),
                 "Cut (x)".to_string(),
@@ -167,9 +175,8 @@ pub fn draw(frame: &mut Frame, app: &AppState) {
         }
     }
 
-    // If an active background transfer is running, draw progress modal on top of everything
+    // Only a conflict needs a modal; transfers use the shared status line.
     if let Some(transfer) = &app.active_transfer {
-        draw_transfer_progress_modal(frame, area, &transfer.current_state);
         if let Some(prompt) = &transfer.conflict_prompt {
             draw_conflict_confirm_modal(frame, area, prompt);
         }
@@ -563,13 +570,18 @@ fn draw_status_bar(frame: &mut Frame, area: Rect, app: &AppState) {
     } else {
         format!(" [Selected:{}]", app.selected_paths.len())
     };
-    let text = format!(
-        " Items: {}{}{} | {}",
-        app.visible_indices.len(),
-        sel_info,
-        clip_info,
-        app.status_message
-    );
+    let text = app
+        .background_status()
+        .map(|message| format!(" {message}"))
+        .unwrap_or_else(|| {
+            format!(
+                " Items: {}{}{} | {}",
+                app.visible_indices.len(),
+                sel_info,
+                clip_info,
+                app.status_message
+            )
+        });
     let bar = Paragraph::new(text).style(
         Style::default()
             .fg(app.theme.status_bar_fg)
@@ -772,12 +784,13 @@ pub fn popup_list_geometry(area: Rect, item_count: usize, cursor: usize) -> (Rec
 }
 
 pub fn menubar_dropdown_rect(area: Rect, cat_idx: usize, item_count: usize) -> Rect {
-    let x_offset = (cat_idx as u16 * 10).min(area.width.saturating_sub(42));
+    let width = if cat_idx == 0 { 52 } else { 42 };
+    let x_offset = (cat_idx as u16 * 10).min(area.width.saturating_sub(width));
     let height = (item_count as u16 + 2).min(area.height.saturating_sub(2));
     Rect {
         x: area.x + x_offset,
         y: area.y + 1,
-        width: 42.min(area.width),
+        width: width.min(area.width),
         height,
     }
 }
@@ -960,8 +973,8 @@ fn draw_menubar_dropdown(
     let items: Vec<String> = match cat_idx {
         0 => {
             let mut v = vec![
-                "Open (Enter)".to_string(),
-                "Open with Default App (o / Shift+Enter)".to_string(),
+                "Open in tuif (Enter)".to_string(),
+                "Open with Windows Default App (o / Shift+Enter)".to_string(),
                 "Run Script... (e)".to_string(),
                 "New File... (a / Ctrl+N)".to_string(),
                 "New Folder... (A / Ctrl+Shift+N)".to_string(),
@@ -1011,12 +1024,14 @@ fn draw_menubar_dropdown(
                 }
             ),
             format!(
-                "Modified Column [{}] (Ctrl+Shift+T)",
+                "Modified Column [{}] ({})",
                 if app.ui_state.ui_show_time {
                     "✓"
                 } else {
                     " "
-                }
+                },
+                app.keymap
+                    .primary_label(crate::keymap::ActionId::ToggleTime)
             ),
             "Sort... (s)".to_string(),
         ],
@@ -1384,171 +1399,6 @@ fn draw_connection_edit_modal(
     );
 }
 
-fn draw_transfer_progress_modal(frame: &mut Frame, area: Rect, state: &TransferProgressState) {
-    let width = 64.min(area.width.saturating_sub(4)).max(30);
-    let height = 11.min(area.height.saturating_sub(2));
-    let x = area.x + (area.width.saturating_sub(width)) / 2;
-    let y = area.y + (area.height.saturating_sub(height)) / 2;
-    let modal_rect = Rect {
-        x,
-        y,
-        width,
-        height,
-    };
-
-    frame.render_widget(Clear, modal_rect);
-
-    let border_style = if state.is_cancelling {
-        Style::default()
-            .fg(Color::Yellow)
-            .add_modifier(Modifier::BOLD)
-    } else {
-        Style::default()
-            .fg(Color::Cyan)
-            .add_modifier(Modifier::BOLD)
-    };
-
-    let title_text = format!(" {} ", state.title);
-    let block = Block::default()
-        .borders(Borders::ALL)
-        .border_style(border_style)
-        .title(Span::styled(title_text, border_style));
-
-    let inner = block.inner(modal_rect);
-    frame.render_widget(block, modal_rect);
-
-    if inner.width < 4 || inner.height < 5 {
-        return;
-    }
-
-    let chunks = Layout::default()
-        .direction(Direction::Vertical)
-        .constraints([
-            Constraint::Length(1), // Current file label
-            Constraint::Length(1), // Current file gauge
-            Constraint::Length(1), // Blank separator
-            Constraint::Length(1), // Overall label
-            Constraint::Length(1), // Overall gauge
-            Constraint::Min(1),    // Cancel note
-        ])
-        .split(inner);
-
-    // 1. Current file label
-    let cur_fname = if state.current_file.is_empty() {
-        "Preparing transfer...".to_string()
-    } else {
-        format!(
-            "File: {}",
-            truncate_display_width(
-                &state.current_file,
-                (inner.width as usize).saturating_sub(6)
-            )
-        )
-    };
-    frame.render_widget(
-        Paragraph::new(Line::from(vec![Span::styled(
-            cur_fname,
-            Style::default().fg(Color::White),
-        )])),
-        chunks[0],
-    );
-
-    // 2. Current file gauge
-    let cur_ratio = if state.current_file_total > 0 {
-        (state.current_file_bytes as f64 / state.current_file_total as f64).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    let cur_percent = (cur_ratio * 100.0) as u16;
-    let cur_label = if state.current_file_total > 0 {
-        format!(
-            "{} / {} ({}%)",
-            format_size(state.current_file_bytes),
-            format_size(state.current_file_total),
-            cur_percent
-        )
-    } else {
-        format_size(state.current_file_bytes)
-    };
-    let cur_gauge = Gauge::default()
-        .gauge_style(Style::default().fg(Color::Cyan).bg(Color::DarkGray))
-        .ratio(cur_ratio)
-        .label(Span::styled(
-            cur_label,
-            Style::default()
-                .fg(Color::White)
-                .add_modifier(Modifier::BOLD),
-        ));
-    frame.render_widget(cur_gauge, chunks[1]);
-
-    // 3. Overall label
-    let total_files_str = if state.total_files > 0 {
-        format!("{} / {} files", state.files_transferred, state.total_files)
-    } else {
-        format!("{} files", state.files_transferred)
-    };
-    let total_bytes_str = if state.total_bytes > 0 {
-        format!(
-            "{} / {}",
-            format_size(state.total_bytes_transferred),
-            format_size(state.total_bytes)
-        )
-    } else {
-        format_size(state.total_bytes_transferred)
-    };
-    let overall_text = format!("Total: {total_files_str} ({total_bytes_str})");
-    frame.render_widget(
-        Paragraph::new(Line::from(vec![Span::styled(
-            overall_text,
-            Style::default().fg(Color::White),
-        )])),
-        chunks[3],
-    );
-
-    // 4. Overall gauge
-    let overall_ratio = if state.total_bytes > 0 {
-        (state.total_bytes_transferred as f64 / state.total_bytes as f64).clamp(0.0, 1.0)
-    } else if state.total_files > 0 {
-        (state.files_transferred as f64 / state.total_files as f64).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    let overall_percent = (overall_ratio * 100.0) as u16;
-    let overall_label = format!("{overall_percent}%");
-    let overall_gauge = Gauge::default()
-        .gauge_style(Style::default().fg(Color::Green).bg(Color::DarkGray))
-        .ratio(overall_ratio)
-        .label(Span::styled(
-            overall_label,
-            Style::default()
-                .fg(Color::White)
-                .add_modifier(Modifier::BOLD),
-        ));
-    frame.render_widget(overall_gauge, chunks[4]);
-
-    // 5. Cancel note
-    let cancel_line = if state.is_cancelling {
-        Line::from(vec![Span::styled(
-            " Cancelling transfer... Please wait ",
-            Style::default()
-                .fg(Color::Yellow)
-                .add_modifier(Modifier::BOLD),
-        )])
-    } else {
-        Line::from(vec![
-            Span::styled(" Press ", Style::default().fg(Color::DarkGray)),
-            Span::styled(
-                "[Esc]",
-                Style::default()
-                    .fg(Color::Yellow)
-                    .add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(" to cancel ", Style::default().fg(Color::DarkGray)),
-        ])
-    };
-    frame.render_widget(Paragraph::new(cancel_line), chunks[5]);
-}
-
 fn draw_conflict_confirm_modal(frame: &mut Frame, area: Rect, prompt: &ConflictPromptData) {
     let width = 76.min(area.width.saturating_sub(2)).max(30);
     let height = 9.min(area.height.saturating_sub(2));
@@ -1732,7 +1582,7 @@ mod tests {
     }
 
     #[test]
-    fn transfer_progress_modal_renders_correctly() {
+    fn transfer_uses_status_line_without_progress_modal() {
         use crate::app::ActiveTransfer;
         use std::sync::atomic::AtomicBool;
         use std::sync::{mpsc, Arc};
@@ -1741,21 +1591,12 @@ mod tests {
         let mut app = AppState::new(tmp.path().to_path_buf());
 
         let (_tx, rx) = mpsc::channel();
-        app.active_transfer = Some(ActiveTransfer {
-            cancel_flag: Arc::new(AtomicBool::new(false)),
-            rx,
-            current_state: TransferProgressState {
-                title: "Uploading to Remote...".to_string(),
-                current_file: "large_data.bin".to_string(),
-                current_file_bytes: 50 * 1024 * 1024,
-                current_file_total: 100 * 1024 * 1024,
-                total_bytes_transferred: 50 * 1024 * 1024,
-                total_bytes: 200 * 1024 * 1024,
-                files_transferred: 1,
-                total_files: 3,
-                is_cancelling: false,
-            },
-            conflict_prompt: None,
+        app.active_transfer = Some({
+            let mut transfer =
+                ActiveTransfer::new(ClipMode::Copy, Arc::new(AtomicBool::new(false)), rx);
+            transfer.started_at = std::time::Instant::now() - std::time::Duration::from_millis(200);
+            transfer.conflict_prompt = None;
+            transfer
         });
 
         let backend = TestBackend::new(100, 28);
@@ -1773,9 +1614,9 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n");
 
-        assert!(rendered.contains("Uploading to Remote..."));
-        assert!(rendered.contains("large_data.bin"));
-        assert!(rendered.contains("[Esc]"));
+        assert!(rendered.contains("Copying..."));
+        assert!(!rendered.contains("Total:"));
+        assert!(!rendered.contains("Preparing transfer..."));
     }
 
     #[test]
@@ -1789,25 +1630,16 @@ mod tests {
 
         let (_tx, rx) = mpsc::channel();
         let (reply_tx, _reply_rx) = mpsc::channel();
-        app.active_transfer = Some(ActiveTransfer {
-            cancel_flag: Arc::new(AtomicBool::new(false)),
-            rx,
-            current_state: TransferProgressState {
-                title: "Uploading...".to_string(),
-                current_file: "duplicate.txt".to_string(),
-                current_file_bytes: 10,
-                current_file_total: 100,
-                total_bytes_transferred: 10,
-                total_bytes: 100,
-                files_transferred: 0,
-                total_files: 1,
-                is_cancelling: false,
-            },
-            conflict_prompt: Some(ConflictPromptData {
+        app.active_transfer = Some({
+            let mut transfer =
+                ActiveTransfer::new(ClipMode::Copy, Arc::new(AtomicBool::new(false)), rx);
+            transfer.started_at = std::time::Instant::now() - std::time::Duration::from_millis(200);
+            transfer.conflict_prompt = Some(ConflictPromptData {
                 file_name: "duplicate.txt".to_string(),
                 reply_tx,
                 cursor: 0,
-            }),
+            });
+            transfer
         });
 
         let backend = TestBackend::new(100, 28);

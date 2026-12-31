@@ -38,6 +38,16 @@ pub fn fresh_app(dir: &Path) -> AppState {
     app
 }
 
+/// Pump the same completion path as the main loop; never assume worker timing.
+pub fn wait_for_operation(app: &mut AppState) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while app.is_operation_running() {
+        assert!(std::time::Instant::now() < deadline, "operation timed out");
+        app.poll_background_operation();
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+}
+
 pub fn key(code: KeyCode) -> KeyEvent {
     KeyEvent::new(code, KeyModifiers::NONE)
 }

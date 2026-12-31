@@ -2,7 +2,7 @@
 //! command used by both the file list and the tree (R-41 — the tree passes
 //! `sort_key: "name"`, `sort_order: "asc"`, dir-only filtering happens on the
 //! frontend/caller side of this same command, not via a second backend
-//! command).
+//! command). A local reload can also share its unsorted snapshot with the tree.
 
 use std::cmp::Ordering;
 use std::io;
@@ -66,47 +66,14 @@ pub fn fs_list_dir(
     sort_key: &str,
     sort_order: &str,
 ) -> io::Result<Vec<Entry>> {
-    let mut entries = Vec::new();
-
-    for dir_entry in std::fs::read_dir(path)? {
-        let dir_entry = dir_entry?;
-        let name = dir_entry.file_name().to_string_lossy().into_owned();
-        let hidden = is_hidden_name(&name);
-
-        // R-74: show_hidden controls whether dotfiles are enumerated at all.
-        if hidden && !show_hidden {
-            continue;
-        }
-
-        let metadata = dir_entry.metadata()?;
-        let is_dir = metadata.is_dir();
-        let entry_type = if is_dir {
-            EntryType::Dir
-        } else {
-            EntryType::File
-        };
-        // AC-13: directories never carry a numeric size.
-        let size = if is_dir { 0 } else { metadata.len() };
-        let ext = extract_ext(&name, is_dir);
-        let modified = metadata
-            .modified()
-            .map(format_modified)
-            .unwrap_or_else(|_| String::new());
-
-        entries.push(Entry {
-            name,
-            path: dir_entry.path(),
-            entry_type,
-            size,
-            modified,
-            hidden,
-            ext,
-        });
-    }
-
-    sort_entries(&mut entries, sort_key, sort_order);
-
-    Ok(entries)
+    fs_list_dir_with_options(
+        path,
+        show_hidden,
+        sort_key,
+        sort_order,
+        sort_key == "type",
+        false,
+    )
 }
 
 pub fn fs_list_dir_with_options(
@@ -117,6 +84,14 @@ pub fn fs_list_dir_with_options(
     dirs_first: bool,
     natural_sort: bool,
 ) -> io::Result<Vec<Entry>> {
+    let mut entries = read_dir_entries(path, show_hidden)?;
+    sort_entries_with_options(&mut entries, sort_key, sort_order, dirs_first, natural_sort);
+    Ok(entries)
+}
+
+/// Shared unsorted snapshot. Keeping reading separate lets the local reload
+/// derive tree children before sorting the file list, without a second scan.
+pub(crate) fn read_dir_entries(path: &Path, show_hidden: bool) -> io::Result<Vec<Entry>> {
     let mut entries = Vec::new();
 
     for dir_entry in std::fs::read_dir(path)? {
@@ -150,8 +125,6 @@ pub fn fs_list_dir_with_options(
         });
     }
 
-    sort_entries_with_options(&mut entries, sort_key, sort_order, dirs_first, natural_sort);
-
     Ok(entries)
 }
 
@@ -166,6 +139,25 @@ pub fn sort_entries_with_options(
     dirs_first: bool,
     natural_sort: bool,
 ) {
+    // Case folding allocates, so compute each key once rather than once per
+    // comparison. Keep the directory group ascending even for descending sort.
+    if !natural_sort && !matches!(sort_key, "size" | "modified") {
+        let group = |e: &Entry| dirs_first && e.entry_type != EntryType::Dir;
+        let key = |e: &Entry| {
+            let ext = if sort_key == "type" {
+                e.ext.to_lowercase()
+            } else {
+                String::new()
+            };
+            (ext, e.name.to_lowercase())
+        };
+        if sort_order == "desc" {
+            entries.sort_by_cached_key(|e| (group(e), std::cmp::Reverse(key(e))));
+        } else {
+            entries.sort_by_cached_key(|e| (group(e), key(e)));
+        }
+        return;
+    }
     entries.sort_by(|a, b| {
         if dirs_first {
             let a_is_dir = a.entry_type == EntryType::Dir;
@@ -181,17 +173,13 @@ pub fn sort_entries_with_options(
             // R-33: case-insensitive name comparison.
             "size" => a.size.cmp(&b.size),
             // R-33: dirs first, then (lowercased) extension, then (lowercased) name.
-            "type" => compare_type_with_options(a, b, dirs_first, natural_sort),
+            "type" => {
+                compare_natural(&a.ext, &b.ext).then_with(|| compare_natural(&a.name, &b.name))
+            }
             // R-33: modified compared as a string.
             "modified" => a.modified.cmp(&b.modified),
             // "name" (and any unrecognized key defaults to name, per R-30).
-            _ => {
-                if natural_sort {
-                    compare_natural(&a.name, &b.name)
-                } else {
-                    compare_name(a, b)
-                }
-            }
+            _ => compare_natural(&a.name, &b.name),
         };
 
         if sort_order == "desc" {
@@ -200,42 +188,6 @@ pub fn sort_entries_with_options(
             ordering
         }
     });
-}
-
-fn compare_name(a: &Entry, b: &Entry) -> Ordering {
-    a.name.to_lowercase().cmp(&b.name.to_lowercase())
-}
-
-fn compare_type_with_options(
-    a: &Entry,
-    b: &Entry,
-    dirs_first: bool,
-    natural_sort: bool,
-) -> Ordering {
-    if dirs_first {
-        let a_is_dir = a.entry_type == EntryType::Dir;
-        let b_is_dir = b.entry_type == EntryType::Dir;
-        match (a_is_dir, b_is_dir) {
-            (true, false) => return Ordering::Less,
-            (false, true) => return Ordering::Greater,
-            _ => {}
-        }
-    }
-
-    let ext_cmp = if natural_sort {
-        compare_natural(&a.ext, &b.ext)
-    } else {
-        a.ext.to_lowercase().cmp(&b.ext.to_lowercase())
-    };
-    if ext_cmp != Ordering::Equal {
-        return ext_cmp;
-    }
-
-    if natural_sort {
-        compare_natural(&a.name, &b.name)
-    } else {
-        compare_name(a, b)
-    }
 }
 
 /// Natural (alphanumeric) sorting comparison.
@@ -277,10 +229,11 @@ pub fn compare_natural(a: &str, b: &str) -> Ordering {
                 return num_digits_a.cmp(&num_digits_b);
             }
         } else {
-            let lower_a = ca.to_lowercase().collect::<Vec<_>>();
-            let lower_b = cb.to_lowercase().collect::<Vec<_>>();
-            if lower_a != lower_b {
-                return lower_a.cmp(&lower_b);
+            // Iterator comparison preserves Unicode lowercase expansions
+            // (e.g. İ -> i + combining dot) without allocating two Vecs.
+            let ordering = ca.to_lowercase().cmp(cb.to_lowercase());
+            if ordering != Ordering::Equal {
+                return ordering;
             }
             a_chars.next();
             b_chars.next();
@@ -296,183 +249,5 @@ pub fn compare_natural(a: &str, b: &str) -> Ordering {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::fs;
-    use std::io::Write;
-
-    fn write_file(dir: &std::path::Path, name: &str, contents: &[u8]) {
-        let mut f = fs::File::create(dir.join(name)).expect("create test file");
-        f.write_all(contents).expect("write test file contents");
-    }
-
-    // SPEC-0300-0009 AC-20 (R-33): name sort is case-insensitive.
-    #[test]
-    fn ac20_name_sort_is_case_insensitive() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        write_file(dir.path(), "banana.txt", b"1");
-        write_file(dir.path(), "Apple.txt", b"1");
-        write_file(dir.path(), "cherry.txt", b"1");
-
-        let entries = fs_list_dir(dir.path(), false, "name", "asc").expect("fs_list_dir");
-        let names: Vec<_> = entries.iter().map(|e| e.name.clone()).collect();
-        assert_eq!(names, vec!["Apple.txt", "banana.txt", "cherry.txt"]);
-    }
-
-    #[test]
-    fn ac20_name_sort_desc_reverses_the_case_insensitive_order() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        write_file(dir.path(), "banana.txt", b"1");
-        write_file(dir.path(), "Apple.txt", b"1");
-        write_file(dir.path(), "cherry.txt", b"1");
-
-        let entries = fs_list_dir(dir.path(), false, "name", "desc").expect("fs_list_dir");
-        let names: Vec<_> = entries.iter().map(|e| e.name.clone()).collect();
-        assert_eq!(names, vec!["cherry.txt", "banana.txt", "Apple.txt"]);
-    }
-
-    // SPEC-0300-0009 AC-21 (R-33): size sort is a numeric byte-count comparison.
-    #[test]
-    fn ac21_size_sort_is_numeric_not_lexicographic() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        write_file(dir.path(), "small.bin", &[0u8; 9]); // 9 bytes
-        write_file(dir.path(), "large.bin", &[0u8; 100]); // 100 bytes (lexicographically "1..." < "9...")
-        write_file(dir.path(), "medium.bin", &[0u8; 20]); // 20 bytes
-
-        let entries = fs_list_dir(dir.path(), false, "size", "asc").expect("fs_list_dir");
-        let names: Vec<_> = entries.iter().map(|e| e.name.clone()).collect();
-        assert_eq!(names, vec!["small.bin", "medium.bin", "large.bin"]);
-    }
-
-    // SPEC-0300-0009 AC-13: directories show an empty size, never a numeric one.
-    #[test]
-    fn ac13_directory_size_is_empty() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        fs::create_dir(dir.path().join("subdir")).expect("create subdir");
-
-        let entries = fs_list_dir(dir.path(), false, "name", "asc").expect("fs_list_dir");
-        let subdir = entries
-            .iter()
-            .find(|e| e.name == "subdir")
-            .expect("subdir entry present");
-        assert_eq!(
-            subdir.size, 0,
-            "directory entries must not carry a file size"
-        );
-        assert!(matches!(subdir.entry_type, EntryType::Dir));
-    }
-
-    // SPEC-0300-0009 AC-22 (R-33): type sort groups directories first, then
-    // orders by (lowercased) extension, then by (lowercased) name.
-    #[test]
-    fn ac22_type_sort_groups_dirs_first_then_ext_then_name() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        fs::create_dir(dir.path().join("zdir")).expect("create dir");
-        fs::create_dir(dir.path().join("adir")).expect("create dir");
-        write_file(dir.path(), "b.TXT", b"1"); // ext should be compared case-insensitively
-        write_file(dir.path(), "a.txt", b"1");
-        write_file(dir.path(), "c.md", b"1");
-
-        let entries = fs_list_dir(dir.path(), false, "type", "asc").expect("fs_list_dir");
-        let names: Vec<_> = entries.iter().map(|e| e.name.clone()).collect();
-        // Directories first (alphabetical among themselves via the 3rd-stage name
-        // comparison), then files grouped by extension (md before txt), then by
-        // name within the same extension.
-        assert_eq!(names, vec!["adir", "zdir", "c.md", "a.txt", "b.TXT"]);
-    }
-
-    // SPEC-0300-0009 R-74: `show_hidden` controls whether dotfiles are enumerated.
-    #[test]
-    fn show_hidden_false_excludes_dotfiles() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        write_file(dir.path(), "visible.txt", b"1");
-        write_file(dir.path(), ".hidden.txt", b"1");
-
-        let entries = fs_list_dir(dir.path(), false, "name", "asc").expect("fs_list_dir");
-        let names: Vec<_> = entries.iter().map(|e| e.name.clone()).collect();
-        assert_eq!(names, vec!["visible.txt"]);
-    }
-
-    #[test]
-    fn show_hidden_true_includes_dotfiles_and_marks_hidden_flag() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        write_file(dir.path(), "visible.txt", b"1");
-        write_file(dir.path(), ".hidden.txt", b"1");
-
-        let entries = fs_list_dir(dir.path(), true, "name", "asc").expect("fs_list_dir");
-        let hidden_entry = entries
-            .iter()
-            .find(|e| e.name == ".hidden.txt")
-            .expect(".hidden.txt present");
-        assert!(hidden_entry.hidden);
-        let visible_entry = entries
-            .iter()
-            .find(|e| e.name == "visible.txt")
-            .expect("visible.txt present");
-        assert!(!visible_entry.hidden);
-    }
-
-    // SPEC-0300-0009 AC-56 / R-71: Entry carries exactly the 7 specified fields,
-    // and fs_list_dir is the single enumeration command (4-argument signature).
-    #[test]
-    fn ac56_entry_has_the_seven_specified_fields() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        write_file(dir.path(), "a.txt", b"hello");
-
-        let entries = fs_list_dir(dir.path(), false, "name", "asc").expect("fs_list_dir");
-        let entry = entries.into_iter().next().expect("one entry");
-
-        // Field access below is itself the compile-time assertion that Entry
-        // exposes exactly these 7 fields with plausible types.
-        let _name: String = entry.name;
-        let _path: std::path::PathBuf = entry.path;
-        let _entry_type: EntryType = entry.entry_type;
-        let _size: u64 = entry.size;
-        let _modified: String = entry.modified;
-        let _hidden: bool = entry.hidden;
-        let _ext: String = entry.ext;
-    }
-
-    #[test]
-    fn ac56_ext_is_extracted_without_the_leading_dot() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        write_file(dir.path(), "a.txt", b"hello");
-
-        let entries = fs_list_dir(dir.path(), false, "name", "asc").expect("fs_list_dir");
-        let entry = entries
-            .into_iter()
-            .find(|e| e.name == "a.txt")
-            .expect("a.txt present");
-        assert_eq!(entry.ext, "txt");
-    }
-
-    #[test]
-    fn natural_sort_orders_numbers_numerically() {
-        assert_eq!(compare_natural("file2.txt", "file10.txt"), Ordering::Less);
-        assert_eq!(
-            compare_natural("file10.txt", "file2.txt"),
-            Ordering::Greater
-        );
-        assert_eq!(compare_natural("file1.txt", "file2.txt"), Ordering::Less);
-        assert_eq!(compare_natural("file1.txt", "file1.txt"), Ordering::Equal);
-    }
-
-    #[test]
-    fn dirs_first_groups_directories_ahead_of_files() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        fs::create_dir(dir.path().join("z_dir")).expect("create dir");
-        write_file(dir.path(), "a_file.txt", b"1");
-
-        // With dirs_first = true
-        let entries = fs_list_dir_with_options(dir.path(), false, "name", "asc", true, true)
-            .expect("fs_list");
-        let names: Vec<_> = entries.iter().map(|e| e.name.clone()).collect();
-        assert_eq!(names, vec!["z_dir", "a_file.txt"]);
-
-        // With dirs_first = false
-        let entries = fs_list_dir_with_options(dir.path(), false, "name", "asc", false, true)
-            .expect("fs_list");
-        let names: Vec<_> = entries.iter().map(|e| e.name.clone()).collect();
-        assert_eq!(names, vec!["a_file.txt", "z_dir"]);
-    }
-}
+#[path = "query_tests.rs"]
+mod tests;

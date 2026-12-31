@@ -1,0 +1,28 @@
+ File(F)   Edit(E)   View(V)   Go(G)    tuif                                                                            
+ Path: D:\asada\tuif┌────────────────────────────────────────┐                                                          
+┌ Drives / Tree (Tab│ Tree [✓] (t / Ctrl+Shift+B)            │] ───────────────────────────────────────────────────────┐
+│    ▸ [+] Managemen│ Hidden Files [ ] (. / Ctrl+H)          │                          17 B       2026/01/02 03:04    │
+│    ▸ [+] MEMO     │ Size Column [✓] (Ctrl+Shift+S)         │                                                         │
+│    ▾ [-] tuif     │ Modified Column [✓] (Ctrl+T)           │                                                         │
+│      ▸ [+] dist   │ Sort... (s)                            │                                                         │
+│      ▸ [+] docs   └────────────────────────────────────────┘                                                         │
+│      ▸ [+] examples       ││                                                                                         │
+│      ▸ [+] specs          ││                                                                                         │
+│      ▸ [+] src            ││                                                                                         │
+│      ▾ [-] target         ││                                                                                         │
+│        ▸ [+] debug        ││                                                                                         │
+│        ▸ [+] delete-check ││                                                                                         │
+│        ▸ [+] dev-bootstrap││                                                                                         │
+│        ▸ [+] open-menu-che││                                                                                         │
+│        ▸ [+] perf-baseline││                                                                                         │
+│        ▸ [+] perf-list-tre││                                                                                         │
+│        ▸ [+] release      ││                                                                                         │
+│        ▾ [-] time-shortcut││                                                                                         │
+│          ▸ [+] config     ││                                                                                         │
+│          ▾ [-] runtime    ││                                                                                         │
+│            ▸ [+] appdata  ││                                                                                         │
+│            ▾ [-] files    ││                                                                                         │
+│        ▸ [+] tmp          ││                                                                                         │
+│        ▸ [+] transfer-chec││                                                                                         │
+└───────────────────────────┘└─────────────────────────────────────────────────────────────────────────────────────────┘
+ Items: 1 | Modified column: ON                                                                                         

@@ -1,0 +1,25 @@
+{
+  "exe_sha256": "7454171e71cee0e34112f11323e3195f0ce04e35b9086f87868262a7c2c0dd5b",
+  "windows_terminal_settings_modified": false,
+  "viewport": [
+    120,
+    28
+  ],
+  "ctrl_a_c_v_copy": true,
+  "ctrl_x_v_move": true,
+  "tab_enter_cancel": true,
+  "shift_delete_and_mouse_cancel": true,
+  "esc_cancel": true,
+  "mouse_delete": true,
+  "input_resumed": true,
+  "terminal_restored": true,
+  "verification": {
+    "tests_passed": 945,
+    "ignored_doctests": 15,
+    "fmt": true,
+    "clippy_all_targets": true,
+    "release_build": true,
+    "settings_sha256_unchanged": true,
+    "windows_terminal_gui_automated": false
+  }
+}

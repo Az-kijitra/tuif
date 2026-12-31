@@ -1,0 +1,28 @@
+┌ Viewer: 00-tuif-open-daac3e54.txt (Line 1/2) ────────────────────────────────────────────────────────────────────────┐
+│    1 │ TUIF_OPEN_CHECK_daac3e54                                                                                      │
+│    2 │ Internal viewer and Windows default application check.                                                        │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                 │                    │
+│    ▸ [+] Management│  Run Script... (e)                                                         │                    │
+│    ▸ [+] MEMO      │  Copy / Yank (y)                                                           │                    │
+│    ▾ [-] tuif      │  Cut (x)                                                                   │                    │
+│      ▸ [+] dist    │  Paste (p)                                                                 │                    │
+│      ▸ [+] docs    │  Rename (r)                                                                │                    │
+│      ▸ [+] examples│  Move to Trash (d / Delete)                                                │                    │
+│      ▸ [+] specs   │  New File (a)                                                              │                    │
+│      ▸ [+] src     │  New Folder (A)                                                            │                    │
+│      ▾ [-] target  │  Create ZIP (z)                                                            │                    │
+│        ▸ [+] debug │  Extract ZIP (Z)                                                           │                    │
+│        ▸ [+] delete│  [CUI] Open PowerShell (Ctrl+Alt+C)                                        │                    │
+│        ▸ [+] dev-bo│  [CUI] Open in Neovim (Ctrl+Alt+V)                                         │                    │
+│        ▾ [-] open-m│  [CUI] Open Lazygit (Ctrl+Alt+G)                                           │                    │
+│          ▸ [+] conf│  [CUI] View with bat (Ctrl+Alt+B)                                          │                    │
+│          ▸ [+] runt│  [GUI] Open VSCode (Ctrl+Alt+O)                                            │                    │
+│          ▾ [-] runt│  [GUI] Open Explorer (Ctrl+Alt+E)                                          │                    │
+│            ▸ [+] ap│                                                                            │                    │
+│            ▾ [-] fi│                                                                            │                    │
+│              ▸ [+] └────────────────────────────────────────────────────────────────────────────┘                    │
+│        ▸ [+] perf-baseline││                                                                                         │
+└───────────────────────────┘└─────────────────────────────────────────────────────────────────────────────────────────┘
+ Items: 2 | j/k:Move  Enter:Open  BS/-:Up  Tab:Tree  y/x/p:Yank/Cut/Paste  /:Search  ;:Actions  F10:Menu  q:Quit        

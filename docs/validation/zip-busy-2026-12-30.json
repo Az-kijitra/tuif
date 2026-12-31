@@ -1,0 +1,1195 @@
+{
+  "exe_sha256": "e760b113260886dbe301de1677d1791c7b2646afc932c887713a273b06e34849",
+  "utc": "2026-12-30T11:08:01Z",
+  "viewport": [
+    120,
+    28
+  ],
+  "round_trip": {
+    "files": 8002,
+    "compression": {
+      "elapsed_ms": 20453.02420000371,
+      "first_busy_ms": 267.1918999985792,
+      "frames": [
+        {
+          "ms": 267.1918999985792,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 411.1945000040578,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 542.4421000061557,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 705.2586000063457,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 809.2629000020679,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 996.1795999988681,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 1139.2537000065204,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 1304.881200005184,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 1430.6655000109458,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 1618.3193000033498,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 1720.8812000026228,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 1910.7231000089087,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 2034.2239000019617,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 2229.625300009502,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 2356.2793000019155,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 2461.300499999197,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 2645.2239000063855,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 2773.929200004204,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 2923.889900004724,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 3068.4064000088256,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 3233.4633999998914,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 3386.074499998358,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 3556.977900007041,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 3681.7645999981323,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 3867.381700008991,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 3972.8643000125885,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 4122.574000008171,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 4267.805000010412,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 4476.241700001992,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 4606.364000006579,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 4710.983000011765,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 4918.182000008528,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 5020.59480000753,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 5205.330500000855,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 5329.480000000331,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 5517.485200005467,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 5640.706999998656,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 5764.379500003997,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 5950.253800008795,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 6074.0279000019655,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 6258.314400009112,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 6383.596100000432,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 6568.682400000398,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 6671.760900004301,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 6837.113600005978,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 6961.140300001716,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 7160.408200012171,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 7314.257800011546,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 7439.4375999982,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 7609.038700000383,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 7732.39590000594,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 7917.673700008891,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 8020.353500003694,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 8183.795800010557,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 8367.62770000496,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 8491.181500008679,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 8674.134400003823,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 8777.087599999504,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 8962.338299999828,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 9085.64610000758,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 9270.491700008279,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 9394.835400002194,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 9559.978600009345,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 9662.242100006551,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 9847.632300006808,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 10012.278900001547,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 10114.950100003625,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 10299.044300001697,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 10442.717300000368,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 10607.115300008445,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 10730.561100004707,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 10914.7229000082,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 11037.91949999868,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 11221.87059999851,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 11345.061600004556,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 11529.13300000364,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 11651.95460000541,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 11774.96439999959,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 11958.873200012022,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 12081.656200010912,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 12265.892900002655,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 12370.282400006545,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 12567.354200000409,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 12706.285400010529,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 12835.339099998237,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 12999.910099999397,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 13159.027200003038,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 13261.438600005931,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 13446.392700003344,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 13569.534400012344,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 13753.777700010687,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 13876.458800004912,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 14060.772700002417,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 14184.444800004712,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 14348.029400003725,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 14512.834599998314,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 14635.249200000544,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 14799.49660001148,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 14922.125000011874,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 15101.434600001085,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 15224.629500007723,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 15409.673200003454,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 15574.022000000696,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 15697.066900000209,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 15881.296899999143,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 15983.33490001096,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 16146.890200005146,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 16269.592000011471,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 16456.251200012048,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 16619.72980000428,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 16722.234700006084,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 16906.472700007726,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 17029.45980000368,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 17212.91570000176,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 17335.70989999862,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 17501.542099998915,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 17624.90140000591,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 17811.496400012402,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 17943.50100000156,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 18086.751900002128,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 18271.84450000641,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 18399.274499999592,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 18522.37530000275,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 18687.769500000286,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 18872.877600006177,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 18995.37990000681,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 19118.066800001543,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 19302.525600010995,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 19425.726700006635,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 19589.73269999842,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 19773.55090000492,
+          "status": "- Compressing ZIP..."
+        },
+        {
+          "ms": 19897.49390000361,
+          "status": "\\ Compressing ZIP..."
+        },
+        {
+          "ms": 20021.07290001004,
+          "status": "| Compressing ZIP..."
+        },
+        {
+          "ms": 20184.5905000082,
+          "status": "/ Compressing ZIP..."
+        },
+        {
+          "ms": 20327.92400001199,
+          "status": "- Compressing ZIP..."
+        }
+      ],
+      "busy_inputs_blocked": true,
+      "completed_status": "Items: 3 | Created ZIP (8004 entries): D:\\asada\\tuif\\target\\zip-check\\runtime-1\\round-trip\\files\\00-source.zip"
+    },
+    "extraction": {
+      "elapsed_ms": 21508.09209998988,
+      "first_busy_ms": 288.26429999026004,
+      "frames": [
+        {
+          "ms": 288.26429999026004,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 432.5189999944996,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 557.2057999961544,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 742.621199999121,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 865.9561999957077,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 1051.8066999939037,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 1174.7773999959463,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 1303.9371999911964,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 1474.9805999890668,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 1598.3840999979293,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 1786.4371999894502,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 1900.5926999961957,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 2091.2820999947144,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 2215.0651999982074,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 2403.53059998597,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 2525.7799999963026,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 2649.0045999962604,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 2833.395499998005,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 2956.484199996339,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 3143.3142999885604,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 3266.338799992809,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 3430.010099997162,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 3553.912699993816,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 3738.187899987679,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 3860.958399993251,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 4046.0446999932174,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 4169.114899996202,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 4333.001899998635,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 4456.040699995356,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 4620.77799999679,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 4764.780699988478,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 4950.511299990467,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 5052.942700000131,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 5237.836099986453,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 5360.7065999967745,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 5545.069199986756,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 5668.383199998061,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 5831.9485999963945,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 5954.417699991609,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 6139.778699987801,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 6283.641899994109,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 6406.3397999998415,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 6592.109799996251,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 6694.899899986922,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 6880.744199996116,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 7045.625299986568,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 7210.173599989503,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 7312.881899997592,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 7482.623799995054,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 7646.4528999931645,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 7749.057699998957,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 7913.318799997796,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 8078.092999989167,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 8242.967799989856,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 8366.455899988068,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 8531.272499996703,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 8654.383899993263,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 8818.980999989435,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 8982.709199990495,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 9104.783299990231,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 9269.74109999719,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 9434.187299993937,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 9556.785599997966,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 9758.651099997223,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 9884.520099993097,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 10007.57989998965,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 10172.24049998913,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 10297.005199987325,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 10463.312199994107,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 10647.231799986912,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 10770.139799991739,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 10892.62049998797,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 11078.738699987298,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 11201.512799991178,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 11385.605099989334,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 11508.94599998719,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 11693.15339998866,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 11856.874099990819,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 11959.228199993959,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 12143.388499986031,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 12266.804799990496,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 12390.178599991486,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 12574.173899993184,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 12696.99889999174,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 12883.282899987535,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 13050.946799994563,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 13159.360499994364,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 13345.354199991561,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 13448.387299999013,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 13634.091699990677,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 13761.7365999904,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 13949.535599997034,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 14072.667699991143,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 14200.28619999357,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 14406.534999987343,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 14509.545099994284,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 14693.864399989252,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 14816.424599994207,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 14955.00189998711,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 15119.546599991736,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 15242.748299991945,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 15428.307199996198,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 15559.127999993507,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 15744.769099997939,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 15868.35199999041,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 16053.596899990225,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 16176.75159999635,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 16361.276899988297,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 16464.36219998577,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 16628.38079998619,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 16751.27569999313,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 16935.81739999354,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 17058.450499986066,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 17242.842299994663,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 17366.346599999815,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 17530.748699995456,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 17654.167599990615,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 17839.096299998346,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 17962.711899992428,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 18147.58069999516,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 18271.749899999122,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 18435.71379999048,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 18558.49079998734,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 18742.405799988774,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 18866.00829999952,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 19050.63469999004,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 19173.897999993642,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 19297.381799988216,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 19481.94689999218,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 19605.42369999166,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 19790.36929999711,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 19913.666499996907,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 20048.895799991442,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 20233.75089999172,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 20357.53909999039,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 20520.829399989452,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 20741.478599986294,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 20812.848999994458,
+          "status": "/ Extracting ZIP..."
+        },
+        {
+          "ms": 20935.397599998396,
+          "status": "- Extracting ZIP..."
+        },
+        {
+          "ms": 21099.260499991942,
+          "status": "\\ Extracting ZIP..."
+        },
+        {
+          "ms": 21283.341299989843,
+          "status": "| Extracting ZIP..."
+        },
+        {
+          "ms": 21405.372999986866,
+          "status": "/ Extracting ZIP..."
+        }
+      ],
+      "busy_inputs_blocked": true,
+      "completed_status": "Items: 1 | Extracted ZIP (8004 files): \\\\?\\D:\\asada\\tuif\\target\\zip-check\\runtime-1\\round-trip\\files\\restored"
+    },
+    "round_trip_bytes_verified": true,
+    "source_bytes_preserved": true,
+    "prompts_cancelled": true,
+    "navigation_search_exit": true,
+    "terminal_restored": true,
+    "raw_vt_sha256": "7df82fcb8fc789691548db511b5501d9605d88513ebf3f8b733b74a4ae26ac16"
+  },
+  "errors": {
+    "compression_error": "Items: 1 | ZIP compression error: the output file would be inside its own source",
+    "extraction_error": "Items: 1 | ZIP extraction error: the file is too short to be a ZIP archive",
+    "input_resumed": true,
+    "source_bytes_preserved": true,
+    "terminal_restored": true,
+    "raw_vt_sha256": "2e9d3dcf6700aa1faafbfeed4ad39be315329b3b1deee0e8f121323679ffc7ce"
+  },
+  "quick": {
+    "elapsed_ms": 113.83070000738371,
+    "first_busy_ms": null,
+    "frames": [],
+    "busy_inputs_blocked": false,
+    "completed_status": "Items: 2 | Created ZIP (1 entries): D:\\asada\\tuif\\target\\zip-check\\runtime-1\\quick\\files\\small.zip",
+    "terminal_restored": true,
+    "raw_vt_sha256": "00c818d62f776381ccd561575f62045dff31e537e0054d17d4a4b7429239c6eb"
+  },
+  "verification": {
+    "tests_passed": 928,
+    "test_threads": 1,
+    "doctests_ignored": 15,
+    "fmt": true,
+    "clippy": true,
+    "release_build": true,
+    "headless_sizes": [
+      [
+        80,
+        24
+      ],
+      [
+        18,
+        6
+      ]
+    ],
+    "windows_terminal_gui_confirmed": false,
+    "delete_runtime_regression": {
+      "quick": {
+        "trash": false,
+        "failure": false,
+        "elapsed_ms": 75.36840000830125,
+        "busy_was_shown": false,
+        "expected_result": "1 succeeded / 0 failed",
+        "terminal_restored": true
+      },
+      "failure": {
+        "trash": false,
+        "failure": true,
+        "elapsed_ms": 65.16019999980927,
+        "busy_was_shown": false,
+        "expected_result": "0 succeeded / 1 failed",
+        "terminal_restored": true
+      }
+    }
+  }
+}

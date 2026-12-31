@@ -23,7 +23,7 @@
 //! - Any OTHER I/O error (e.g. permission denied) => `Err` (never silently
 //!   treated as "missing", mirrors `config::navigation`'s
 //!   `non_notfound_io_error_is_propagated_as_err`).
-//! - Otherwise (a `toml::Value::Table` was produced): each of the six fields
+//! - Otherwise (a `toml::Value::Table` was produced): each display preference
 //!   is extracted independently from the table (`Value::as_bool`/
 //!   `Value::as_str`, NOT `#[derive(Deserialize)]` on the whole struct) --
 //!   a missing or type-mismatched field falls back to ONLY that field's
@@ -33,7 +33,7 @@
 //!   path never sets `recovered_from_corruption` and never notifies (R-77-3
 //!   "個々の項目の値が不正な場合は…通知しない").
 //!
-//! `save`: always writes all six fields via `config::atomic::atomic_write`
+//! `save`: writes the display preferences and optional splitter width via `config::atomic::atomic_write`
 //! (R-77-2/SHOULD-65); the caller is expected to serialize concurrent saves
 //! through `UiStateIoLock` (`config::commands`, SHOULD-117), exactly like
 //! `NavigationIoLock` around `config::navigation::save`.
@@ -80,6 +80,11 @@ fn extract_ui_state_data(table: &toml::value::Table) -> UiStateData {
         ui_show_tree: extract_bool(table, "ui_show_tree", default.ui_show_tree),
         sort_key: extract_known_str(table, "sort_key", KNOWN_SORT_KEYS, &default.sort_key),
         sort_order: extract_known_str(table, "sort_order", KNOWN_SORT_ORDERS, &default.sort_order),
+        tree_width_percent: table
+            .get("tree_width_percent")
+            .and_then(toml::Value::as_integer)
+            .filter(|width| (10..=50).contains(width))
+            .map(|width| width as u16),
     }
 }
 
@@ -143,7 +148,7 @@ mod tests {
 
     // R-77: save then load round-trips every field.
     #[test]
-    fn save_then_load_round_trips_all_six_fields() {
+    fn save_then_load_round_trips_display_preferences_and_splitter_width() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("ui-state.toml");
         let data = UiStateData {
@@ -153,6 +158,7 @@ mod tests {
             ui_show_tree: false,
             sort_key: "size".to_string(),
             sort_order: "desc".to_string(),
+            tree_width_percent: Some(37),
         };
 
         save(&path, &data).expect("save");
@@ -160,6 +166,27 @@ mod tests {
 
         assert_eq!(r.data, data);
         assert!(!r.recovered_from_corruption);
+    }
+
+    #[test]
+    fn splitter_width_is_optional_and_invalid_values_leave_other_fields_intact() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("ui-state.toml");
+        for value in ["9", "51", "-1", "65537", "\"30\"", "false", "10.5"] {
+            fs::write(
+                &path,
+                format!("ui_show_time = true\ntree_width_percent = {value}\n"),
+            )
+            .unwrap();
+            let result = load(&path).unwrap();
+            assert_eq!(result.data.tree_width_percent, None, "{value}");
+            assert!(result.data.ui_show_time);
+            assert!(!result.recovered_from_corruption);
+        }
+        for width in [10, 37, 50] {
+            fs::write(&path, format!("tree_width_percent = {width}\n")).unwrap();
+            assert_eq!(load(&path).unwrap().data.tree_width_percent, Some(width));
+        }
     }
 
     // R-77-2/AC-632: exactly one file, no leftover `.tmp` (atomic_write's contract).
@@ -271,6 +298,7 @@ mod tests {
                 ui_show_tree: false,  // preserved
                 sort_key: "size".to_string(),
                 sort_order: "desc".to_string(),
+                tree_width_percent: None,
             }
         );
     }

@@ -9,6 +9,9 @@ mod launch;
 
 impl AppState {
     pub fn execute_action(&mut self, action: ActionId) {
+        if self.is_operation_running() || self.active_transfer.is_some() {
+            return;
+        }
         match action {
             ActionId::MoveUp
             | ActionId::MoveDown
@@ -119,6 +122,14 @@ impl AppState {
             ActionId::ToggleTime => {
                 self.ui_state.ui_show_time = !self.ui_state.ui_show_time;
                 self.save_ui_state();
+                self.status_message = format!(
+                    "Modified column: {}",
+                    if self.ui_state.ui_show_time {
+                        "ON"
+                    } else {
+                        "OFF"
+                    }
+                );
             }
             ActionId::Copy
             | ActionId::Cut

@@ -35,7 +35,7 @@ use super::transfer::{Failure, OpSummary};
 #[derive(Debug, Clone, Copy)]
 enum DeleteMode {
     /// R-50/R-50-1: OS-standard trash bin (Windows Recycle Bin), via the
-    /// `trash` crate. No application-owned staging directory (R-57, R-90).
+    /// Shell on Windows, `trash` elsewhere. No application-owned staging directory (R-57, R-90).
     Trash,
     /// R-56: bypasses the trash bin entirely (Shift-modified delete).
     Permanent,
@@ -77,7 +77,7 @@ fn run_delete_batch(mode: DeleteMode, paths: &[PathBuf]) -> OpSummary {
 
 fn delete_one(mode: DeleteMode, path: &Path) -> Result<(), String> {
     match mode {
-        DeleteMode::Trash => trash::delete(path).map_err(|e| e.to_string()),
+        DeleteMode::Trash => move_to_trash(path),
         DeleteMode::Permanent => {
             if path.is_dir() {
                 fs::remove_dir_all(path).map_err(|e| e.to_string())
@@ -85,6 +85,17 @@ fn delete_one(mode: DeleteMode, path: &Path) -> Result<(), String> {
                 fs::remove_file(path).map_err(|e| e.to_string())
             }
         }
+    }
+}
+
+fn move_to_trash(path: &Path) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        super::windows_trash::move_to_trash(path)
+    }
+    #[cfg(not(windows))]
+    {
+        trash::delete(path).map_err(|e| e.to_string())
     }
 }
 

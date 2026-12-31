@@ -518,3 +518,27 @@ fn ac06_8_detect_conflicts_ignores_a_missing_item() {
     assert_eq!(conflicts.len(), 1, "only a.txt conflicts");
     assert_eq!(conflicts[0].name, "a.txt");
 }
+
+#[test]
+fn a_target_created_after_the_conflict_check_is_not_clobbered() {
+    use super::transfer::{copy_batch_with_progress, ProgressEventKind};
+    let root = tempdir();
+    let source = write(root.path(), "src/file.txt", "SOURCE");
+    let dest = root.path().join("dest");
+    std::fs::create_dir(&dest).unwrap();
+    let target = dest.join("file.txt");
+    let result = copy_batch_with_progress(
+        std::slice::from_ref(&source),
+        &dest,
+        ConflictResolution::Reject,
+        || false,
+        |event| {
+            if event.kind == ProgressEventKind::Start {
+                std::fs::write(&target, "APPEARED").unwrap();
+            }
+        },
+    );
+    assert_eq!((result.ok, result.failed), (0, 1));
+    assert_eq!(read(&source), "SOURCE");
+    assert_eq!(read(&target), "APPEARED");
+}

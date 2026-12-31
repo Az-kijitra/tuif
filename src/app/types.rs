@@ -3,22 +3,8 @@
 use super::*;
 
 /// Number of fixed items in the right-click ActionMenu (before the external app entries).
-/// Order: Open, Open with Default App, Run Script, Copy, Cut, Paste, Rename, Delete, New File, New Folder, Create ZIP, Extract ZIP.
+/// Order: Open in tuif, Open with Windows Default App, Run Script, Copy, Cut, Paste, Rename, Delete, New File, New Folder, Create ZIP, Extract ZIP.
 pub const ACTION_MENU_FIXED_COUNT: usize = 12;
-
-/// Snapshot of the file transfer progress for display in the TUI modal.
-#[derive(Debug, Clone)]
-pub struct TransferProgressState {
-    pub title: String,
-    pub current_file: String,
-    pub current_file_bytes: u64,
-    pub current_file_total: u64,
-    pub total_bytes_transferred: u64,
-    pub total_bytes: u64,
-    pub files_transferred: usize,
-    pub total_files: usize,
-    pub is_cancelling: bool,
-}
 
 /// Data for an active conflict confirmation prompt.
 pub struct ConflictPromptData {
@@ -29,12 +15,12 @@ pub struct ConflictPromptData {
 
 /// Messages sent from the background transfer thread to the main event loop.
 pub enum TransferMessage {
-    Progress(TransferProgressState),
     ConflictPrompt {
         file_name: String,
         reply_tx: mpsc::Sender<ConflictChoice>,
     },
     Finished {
+        skipped: usize,
         succeeded: usize,
         failed: usize,
         cancelled: bool,
@@ -43,12 +29,72 @@ pub enum TransferMessage {
     },
 }
 
-/// Represents an active background transfer operation.
+#[derive(Clone, Copy)]
+enum TransferKind {
+    Copy,
+    Move,
+    RemoteMove,
+}
+
+/// A cancellable transfer needs only a start time and terminal messages.
 pub struct ActiveTransfer {
     pub cancel_flag: Arc<AtomicBool>,
     pub rx: mpsc::Receiver<TransferMessage>,
-    pub current_state: TransferProgressState,
+    pub started_at: Instant,
     pub conflict_prompt: Option<ConflictPromptData>,
+    kind: TransferKind,
+    pub(super) clipboard_sequence: Option<u32>,
+}
+
+impl ActiveTransfer {
+    pub fn new(
+        mode: ClipMode,
+        cancel_flag: Arc<AtomicBool>,
+        rx: mpsc::Receiver<TransferMessage>,
+    ) -> Self {
+        Self {
+            cancel_flag,
+            rx,
+            started_at: Instant::now(),
+            conflict_prompt: None,
+            clipboard_sequence: None,
+            kind: match mode {
+                ClipMode::Copy => TransferKind::Copy,
+                ClipMode::Cut => TransferKind::Move,
+            },
+        }
+    }
+
+    pub(super) fn remote_move(
+        cancel_flag: Arc<AtomicBool>,
+        rx: mpsc::Receiver<TransferMessage>,
+    ) -> Self {
+        Self {
+            kind: TransferKind::RemoteMove,
+            ..Self::new(ClipMode::Cut, cancel_flag, rx)
+        }
+    }
+
+    pub(super) fn is_remote_move(&self) -> bool {
+        matches!(self.kind, TransferKind::RemoteMove)
+    }
+
+    pub(super) fn status_at(&self, now: Instant) -> Option<String> {
+        if self.cancel_flag.load(Ordering::Relaxed) {
+            return Some(
+                background::busy_status(self.started_at, now, "Cancelling...")
+                    .unwrap_or_else(|| "Cancelling...".to_string()),
+            );
+        }
+        if self.conflict_prompt.is_some() {
+            return Some("Waiting for confirmation...".to_string());
+        }
+        let label = match self.kind {
+            TransferKind::Copy => "Copying...",
+            TransferKind::Move | TransferKind::RemoteMove => "Moving...",
+        };
+        background::busy_status(self.started_at, now, label)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -114,27 +160,53 @@ pub struct FileClipboard {
     pub items: Vec<ClipboardItem>,
 }
 
+impl FileClipboard {
+    pub(super) fn for_paste(
+        internal: Option<&Self>,
+        owned_sequence: Option<u32>,
+        current_sequence: u32,
+        os: Option<crate::fs_ops::os_clipboard::OsClipboardPayload>,
+    ) -> Option<Self> {
+        if owned_sequence == Some(current_sequence) {
+            return internal.cloned();
+        }
+        if let Some(os) = os {
+            return Some(Self {
+                mode: match os.effect {
+                    crate::fs_ops::os_clipboard::ClipboardEffect::Copy => ClipMode::Copy,
+                    crate::fs_ops::os_clipboard::ClipboardEffect::Move => ClipMode::Cut,
+                },
+                items: os.paths.into_iter().map(ClipboardItem::Local).collect(),
+            });
+        }
+        if owned_sequence.is_none() {
+            internal.cloned()
+        } else {
+            None
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InputPromptKind {
     PathBar,
     Search,
-    Rename {
-        target: PathBuf,
-    },
-    RenameRemote {
-        target: String,
-    },
+    Rename { target: PathBuf },
+    RenameRemote { target: String },
     NewFile,
     NewFolder,
     ZipCreate,
-    ZipExtract {
-        zip_path: PathBuf,
-    },
-    ConfirmDelete {
+    ZipExtract { zip_path: PathBuf },
+}
+
+/// A pending delete is a choice, never an editable text prompt.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DeleteRequest {
+    Local {
         permanent: bool,
         targets: Vec<PathBuf>,
     },
-    ConfirmDeleteRemote {
+    Remote {
         targets: Vec<String>,
     },
 }
@@ -142,6 +214,10 @@ pub enum InputPromptKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OverlayMode {
     None,
+    ConfirmDelete {
+        request: DeleteRequest,
+        confirm_selected: bool,
+    },
     Input {
         kind: InputPromptKind,
         title: String,
@@ -221,6 +297,8 @@ pub struct AppState {
     pub term_width: u16,
     pub term_height: u16,
     pub last_click: Option<(Instant, ClickTarget)>,
+    /// Mouse column and tree width at the beginning of a splitter drag.
+    pub(super) tree_resize_origin: Option<(u16, u16)>,
     pub selected_paths: HashSet<PathBuf>,
     pub drives: Vec<String>,
     pub expanded_dirs: HashSet<String>,
@@ -233,6 +311,8 @@ pub struct AppState {
     pub keymap: Keymap,
     pub external_apps: Vec<ExternalAppEntry>,
     pub clipboard: Option<FileClipboard>,
+    pub(super) clipboard_sequence: Option<u32>,
+    pub(super) clipboard_exported: bool,
     pub search_query: String,
     pub search_regex: bool,
     pub overlay: OverlayMode,
@@ -247,6 +327,7 @@ pub struct AppState {
     pub remote_dir: Option<String>,
     pub pending_handshake: Option<PendingHandshake>,
     pub active_transfer: Option<ActiveTransfer>,
+    pub(super) background_operation: Option<background::BackgroundOperation>,
     pub theme: crate::theme::Theme,
     pub general: crate::config::config_toml::GeneralConfig,
     pub layout: crate::config::config_toml::LayoutConfig,

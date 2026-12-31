@@ -34,7 +34,18 @@ cargo run -- --init-config   # 設定テンプレートを作成
 cargo run
 ```
 
+## 配布 ZIP の作成
+
+```powershell
+.\package.bat              # リリースビルドと ZIP 作成
+.\package.bat -NoBuild     # ビルド済みの実行ファイルから ZIP 作成
+```
+
+成果物は既定で `dist/` に出力されます。`-Version` や `-OutputDir` などの引数も `package.ps1` に渡せます。`package.bat` は PowerShell 7 を優先し、見つからなければ Windows PowerShell を使います。起動するプロセスだけに `-ExecutionPolicy Bypass` を指定するため、毎回の指定や恒久的な実行ポリシー変更は不要です。
+
 ## PR を出す前のチェック
+
+端末状態の復旧は [端末ガードの検証手順](docs/terminal-session.md)、性能測定は [性能の基準測定](docs/performance/baseline.md) を参照してください。
 
 CI（[.github/workflows/ci.yml](.github/workflows/ci.yml)）と同じチェックです。すべて通ることを確認してください。
 

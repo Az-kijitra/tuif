@@ -148,6 +148,13 @@ pub fn set_os_clipboard_files(paths: &[PathBuf], effect: ClipboardEffect) -> boo
     imp::set_os_clipboard_files(paths, effect)
 }
 
+pub fn sequence_number() -> u32 {
+    imp::sequence_number()
+}
+pub fn clear_if_unchanged(sequence: u32) -> bool {
+    imp::clear_if_unchanged(sequence)
+}
+
 /// Clears the OS clipboard.
 pub fn clear_os_clipboard() -> bool {
     imp::clear_os_clipboard()
@@ -160,8 +167,8 @@ mod imp {
     use std::time::Duration;
     use windows_sys::Win32::Foundation::{GlobalFree, HWND};
     use windows_sys::Win32::System::DataExchange::{
-        CloseClipboard, EmptyClipboard, GetClipboardData, IsClipboardFormatAvailable,
-        OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
+        CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber,
+        IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
     };
     use windows_sys::Win32::System::Memory::{
         GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE,
@@ -347,6 +354,15 @@ mod imp {
         true
     }
 
+    pub fn sequence_number() -> u32 {
+        unsafe { GetClipboardSequenceNumber() }
+    }
+    pub fn clear_if_unchanged(sequence: u32) -> bool {
+        let Some(_guard) = ClipboardGuard::open() else {
+            return false;
+        };
+        unsafe { GetClipboardSequenceNumber() == sequence && EmptyClipboard() != 0 }
+    }
     pub fn clear_os_clipboard() -> bool {
         let _guard = match ClipboardGuard::open() {
             Some(g) => g,
@@ -368,6 +384,12 @@ mod imp {
         false
     }
 
+    pub fn sequence_number() -> u32 {
+        0
+    }
+    pub fn clear_if_unchanged(_: u32) -> bool {
+        false
+    }
     pub fn clear_os_clipboard() -> bool {
         false
     }

@@ -7,7 +7,19 @@ impl AppState {
         let Some(app) = self.external_apps.get(index).cloned() else {
             return;
         };
-        let target = if self.focus_pane == FocusPane::Tree {
+        let target = if app.is_builtin_explorer() {
+            if self.is_remote() {
+                self.status_message = "Explorer is only available for local folders".to_string();
+                return;
+            }
+            match crate::external_apps::explorer_directory_target(&self.current_dir) {
+                Ok(target) => target,
+                Err(error) => {
+                    self.status_message = error;
+                    return;
+                }
+            }
+        } else if self.focus_pane == FocusPane::Tree {
             if let Some(node) = self.tree_nodes.get(self.tree_cursor) {
                 LaunchTarget::from_entry(&node.path, true, &self.current_dir)
             } else {
@@ -69,7 +81,7 @@ impl AppState {
             };
             if node.remote.is_some() {
                 self.status_message =
-                    "Open with default app is not available for remote folders".to_string();
+                    "Open with Windows default app is not available for remote folders".to_string();
                 return;
             }
             node.path.clone()
@@ -79,7 +91,7 @@ impl AppState {
             };
             if entry.entry_type == EntryType::Dir {
                 self.status_message =
-                    "Open with default app is not available for remote folders".to_string();
+                    "Open with Windows default app is not available for remote folders".to_string();
                 return;
             }
             let Some(session) = &self.remote_session else {
@@ -109,16 +121,17 @@ impl AppState {
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| local_target.to_string_lossy().into_owned());
         match crate::external_apps::open_with_default_app(&local_target) {
-            Ok(()) => self.status_message = format!("Opened with default app: {name}"),
+            Ok(()) => self.status_message = format!("Opened with Windows default app: {name}"),
             Err(e) => self.status_message = e,
         }
     }
 
-    /// Opens the privilege selection popup (User / Administrator) for a local `.ps1`, `.bat`, or `.cmd` script.
+    /// Opens the privilege selection popup (User / Administrator) for a local script.
     pub fn open_run_script_menu(&mut self) {
         if self.focus_pane != FocusPane::FileList || self.is_remote() {
             self.status_message =
-                "Run script is only available for local .ps1, .bat, and .cmd files".to_string();
+                "Run script is only available for local .ps1, .bat, .cmd, and .py files"
+                    .to_string();
             return;
         }
         let Some(entry) = self.focused_entry().cloned() else {
@@ -128,7 +141,7 @@ impl AppState {
             || !crate::external_apps::is_runnable_script(&entry.path)
         {
             self.status_message =
-                "Selected item is not a runnable script (.ps1, .bat, .cmd)".to_string();
+                "Selected item is not a runnable script (.ps1, .bat, .cmd, .py)".to_string();
             return;
         }
         self.overlay = OverlayMode::RunScriptMenu {
@@ -137,7 +150,7 @@ impl AppState {
         };
     }
 
-    /// Executes a local `.ps1`, `.bat`, or `.cmd` script either inline as the standard user
+    /// Executes a local script either inline as the standard user
     /// or in a newly elevated Administrator console window (UAC).
     pub fn execute_run_script(&mut self, path: &Path, as_admin: bool) {
         let name = path

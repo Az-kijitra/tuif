@@ -3,6 +3,20 @@
 use super::*;
 
 impl AppState {
+    /// Seed only from a successful, fresh local snapshot, before file-list
+    /// sorting or search filtering. Tree order is always case-insensitive name
+    /// ascending, independently of the file pane's sort options.
+    pub(super) fn cache_current_child_dirs(&mut self, entries: &[Entry]) {
+        let mut children: Vec<_> = entries
+            .iter()
+            .filter(|e| e.entry_type == EntryType::Dir)
+            .map(|e| (e.name.clone(), e.path.clone()))
+            .collect();
+        children.sort_by_cached_key(|(name, _)| name.to_lowercase());
+        self.tree_children_cache
+            .insert(normalize_tree_key(&self.current_dir), children);
+    }
+
     pub(super) fn load_child_dirs(&mut self, dir: &Path) -> Vec<(String, PathBuf)> {
         let key = normalize_tree_key(dir);
         if let Some(cached) = self.tree_children_cache.get(&key) {

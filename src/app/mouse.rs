@@ -4,6 +4,7 @@ use super::*;
 
 mod overlay;
 mod panes;
+mod resize;
 
 impl AppState {
     pub(super) fn check_and_record_click(&mut self, target: ClickTarget) -> bool {
@@ -23,7 +24,8 @@ impl AppState {
     }
 
     pub fn handle_mouse_event(&mut self, ev: MouseEvent) {
-        if self.active_transfer.is_some() {
+        if self.active_transfer.is_some() || self.is_operation_running() {
+            self.cancel_tree_resize();
             return;
         }
 
@@ -35,7 +37,18 @@ impl AppState {
         };
 
         if self.overlay != OverlayMode::None {
+            self.cancel_tree_resize();
             self.handle_overlay_mouse(ev, area);
+            return;
+        }
+
+        let (path_bar_rect, tree_rect, file_list_rect) = crate::tui::main_panes_geometry(
+            area,
+            !self.search_query.is_empty(),
+            self.ui_state.ui_show_tree,
+            self.layout.tree_width_percent,
+        );
+        if self.handle_tree_resize(ev, tree_rect, file_list_rect) {
             return;
         }
 
@@ -51,13 +64,6 @@ impl AppState {
             }
             return;
         }
-
-        let (path_bar_rect, tree_rect, file_list_rect) = crate::tui::main_panes_geometry(
-            area,
-            !self.search_query.is_empty(),
-            self.ui_state.ui_show_tree,
-            self.layout.tree_width_percent,
-        );
 
         // Path / Search bar
         if ev.row >= path_bar_rect.y && ev.row < path_bar_rect.y + path_bar_rect.height {

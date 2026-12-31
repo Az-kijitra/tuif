@@ -1,0 +1,28 @@
+ File(F)   Edit(E)   View(V)   Go(G)    tuif                                                                            
+ Path: D:\asada\tuif\target\transfer-check\runtime-final\copy-move\files\copy-dst                                       
+┌ Drives / Tree (Tab | l:Exp┐┌ Files (0 items) [sort: name asc] ───────────────────────────────────────────────────────┐
+│      ▸ [+] specs          ││  No items                                                                               │
+│      ▸ [+] src            ││                                                                                         │
+│      ▾ [-] target         ││                                                                                         │
+│        ▸ [+] debug        ││                                                                                         │
+│        ▸ [+] delete-check ││                                                                                         │
+│        ▸ [+] dev-bootstrap││                                                                                         │
+│        ▸ [+] perf-baseline││                                                                                         │
+│        ▸ [+] perf-list-tre││                                                                                         │
+│        ▸ [+] release      ││                                                                                         │
+│        ▸ [+] tmp          ││                                                                                         │
+│        ▾ [-] transfer-chec││                                                                                         │
+│          ▸ [+] basic-ui   ││                                                                                         │
+│          ▸ [+] config     ││                                                                                         │
+│          ▸ [+] conflicts-d││                                                                                         │
+│          ▸ [+] runtime-1  ││                                                                                         │
+│          ▸ [+] runtime-2  ││                                                                                         │
+│          ▾ [-] runtime-fin││                                                                                         │
+│            ▾ [-] copy-move││                                                                                         │
+│              ▸ [+] appdata││                                                                                         │
+│              ▾ [-] files  ││                                                                                         │
+│                ▾ [-] copy-││                                                                                         │
+│                ▾ [-] copy-││                                                                                         │
+│                  ▸ [+] nes││                                                                                         │
+└───────────────────────────┘└─────────────────────────────────────────────────────────────────────────────────────────┘
+ | Copying...                                                                                                           

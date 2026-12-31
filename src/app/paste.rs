@@ -1,4 +1,4 @@
-//! Copy / move / paste between local and remote, conflict resolution, transfer progress.
+//! Copy / move / paste between local and remote, conflict resolution, busy display.
 
 use super::*;
 
@@ -18,7 +18,9 @@ pub(super) fn resolve_conflict(
     file_name: &str,
     tx: &mpsc::Sender<TransferMessage>,
 ) -> ConflictChoice {
-    let pol = policy.lock().unwrap();
+    let Ok(pol) = policy.lock() else {
+        return ConflictChoice::Cancel;
+    };
     match *pol {
         ConflictPolicy::OverwriteAll => ConflictChoice::Overwrite,
         ConflictPolicy::SkipAll => ConflictChoice::Skip,
@@ -38,11 +40,17 @@ pub(super) fn resolve_conflict(
                 Ok(ConflictChoice::Overwrite) => ConflictChoice::Overwrite,
                 Ok(ConflictChoice::Skip) => ConflictChoice::Skip,
                 Ok(ConflictChoice::OverwriteAll) => {
-                    *policy.lock().unwrap() = ConflictPolicy::OverwriteAll;
+                    let Ok(mut policy) = policy.lock() else {
+                        return ConflictChoice::Cancel;
+                    };
+                    *policy = ConflictPolicy::OverwriteAll;
                     ConflictChoice::Overwrite
                 }
                 Ok(ConflictChoice::SkipAll) => {
-                    *policy.lock().unwrap() = ConflictPolicy::SkipAll;
+                    let Ok(mut policy) = policy.lock() else {
+                        return ConflictChoice::Cancel;
+                    };
+                    *policy = ConflictPolicy::SkipAll;
                     ConflictChoice::Skip
                 }
                 Ok(ConflictChoice::Cancel) | Err(_) => ConflictChoice::Cancel,
@@ -51,18 +59,62 @@ pub(super) fn resolve_conflict(
     }
 }
 
+/// A top-level move succeeds only after its full transfer and source removal.
+#[derive(Default)]
+struct TransferTally {
+    succeeded: usize,
+    failed: usize,
+    skipped: usize,
+    error: Option<String>,
+}
+impl TransferTally {
+    fn record(
+        &mut self,
+        result: Result<crate::remote::TransferStats, String>,
+        is_cut: bool,
+        cleanup: impl FnOnce() -> Result<(), String>,
+    ) {
+        let result = result.and_then(|stats| {
+            if stats.skipped > 0 {
+                return Ok(false);
+            }
+            if is_cut {
+                cleanup()?;
+            }
+            Ok(true)
+        });
+        match result {
+            Ok(true) => self.succeeded += 1,
+            Ok(false) => self.skipped += 1,
+            Err(error) => {
+                self.failed += 1;
+                if self.error.is_none() {
+                    self.error = Some(error);
+                }
+            }
+        }
+    }
+    fn finish(self, tx: &mpsc::Sender<TransferMessage>, cancelled: bool, is_cut: bool) {
+        let _ = tx.send(TransferMessage::Finished {
+            succeeded: self.succeeded,
+            failed: self.failed,
+            skipped: self.skipped,
+            cancelled,
+            error_msg: self.error,
+            is_cut,
+        });
+    }
+}
+
 impl AppState {
     pub fn poll_active_transfer(&mut self) {
         let Some(transfer) = self.active_transfer.as_mut() else {
             return;
         };
-
-        let mut finished_msg = None;
-        loop {
+        let remote_move = transfer.is_remote_move();
+        let clipboard_sequence = transfer.clipboard_sequence;
+        let (succeeded, failed, skipped, cancelled, error_msg, is_cut) =
             match transfer.rx.try_recv() {
-                Ok(TransferMessage::Progress(state)) => {
-                    transfer.current_state = state;
-                }
                 Ok(TransferMessage::ConflictPrompt {
                     file_name,
                     reply_tx,
@@ -72,50 +124,55 @@ impl AppState {
                         reply_tx,
                         cursor: 0,
                     });
-                    break;
+                    return;
                 }
                 Ok(TransferMessage::Finished {
                     succeeded,
                     failed,
+                    skipped,
                     cancelled,
                     error_msg,
                     is_cut,
-                }) => {
-                    finished_msg = Some((succeeded, failed, cancelled, error_msg, is_cut));
-                    break;
-                }
-                Err(mpsc::TryRecvError::Empty) => {
-                    break;
-                }
+                }) => (succeeded, failed, skipped, cancelled, error_msg, is_cut),
+                Err(mpsc::TryRecvError::Empty) => return,
                 Err(mpsc::TryRecvError::Disconnected) => {
                     self.active_transfer = None;
-                    self.status_message = "Transfer aborted (worker disconnected)".to_string();
                     self.reload_dir();
+                    self.status_message = "Transfer aborted (worker disconnected)".to_string();
                     return;
                 }
+            };
+        self.active_transfer = None;
+        let error_msg_is_none = error_msg.is_none();
+        let mut message = if cancelled {
+            format!("Transfer cancelled ({succeeded} completed)")
+        } else if remote_move {
+            format!("Remote paste complete: {succeeded} succeeded / {failed} failed")
+        } else {
+            format!("Transfer complete: {succeeded} succeeded / {failed} failed")
+        };
+        if !cancelled {
+            if let Some(error) = error_msg {
+                message.push_str(&format!(" | {error}"));
             }
         }
-
-        if let Some((succeeded, failed, cancelled, error_msg, is_cut)) = finished_msg {
-            self.active_transfer = None;
-            if cancelled {
-                self.status_message = format!("Transfer cancelled ({succeeded} completed)");
-            } else if let Some(err) = error_msg {
-                self.status_message = format!("Transfer error: {err}");
-            } else {
-                self.status_message =
-                    format!("Transfer complete: {succeeded} succeeded / {failed} failed");
-            }
-            if is_cut && !cancelled && failed == 0 {
-                self.clipboard = None;
-                crate::fs_ops::os_clipboard::clear_os_clipboard();
-            }
-            self.reload_dir();
+        if skipped > 0 {
+            message.push_str(&format!(" / {skipped} skipped (source retained)"));
         }
+        if is_cut && !cancelled && failed == 0 && skipped == 0 && error_msg_is_none {
+            self.clipboard = None;
+            self.clipboard_sequence = None;
+            self.clipboard_exported = false;
+            if let Some(sequence) = clipboard_sequence {
+                crate::fs_ops::os_clipboard::clear_if_unchanged(sequence);
+            }
+        }
+        self.reload_dir();
+        self.status_message = message;
     }
 
-    pub(super) fn execute_paste(&mut self, clip: FileClipboard) {
-        if self.active_transfer.is_some() {
+    pub(super) fn execute_paste(&mut self, clip: FileClipboard, clipboard_sequence: Option<u32>) {
+        if self.active_transfer.is_some() || self.is_operation_running() {
             self.status_message = "Another transfer is currently in progress".to_string();
             return;
         }
@@ -140,6 +197,9 @@ impl AppState {
                         return;
                     }
                     self.paste_local_to_local(clip, dest_dir, local_items);
+                } else if !local_items.is_empty() {
+                    self.status_message =
+                        "Mixed local/remote paste is not supported; nothing transferred".into();
                 } else {
                     self.paste_remote_to_local(clip, dest_dir, remote_downloads);
                 }
@@ -149,5 +209,12 @@ impl AppState {
                 path: dest_rdir,
             } => self.paste_to_remote(clip, profile_id, dest_rdir),
         }
+        if let Some(active) = self.active_transfer.as_mut() {
+            active.clipboard_sequence = clipboard_sequence;
+        }
     }
 }
+
+#[cfg(test)]
+#[path = "transfer_tests.rs"]
+mod tests;

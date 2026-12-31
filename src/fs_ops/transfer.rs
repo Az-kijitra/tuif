@@ -42,7 +42,6 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::preflight::{self, TransferPreflightError};
 use crate::shared::identity::{is_strictly_within, same_entity};
@@ -93,33 +92,20 @@ pub fn resolve_move_item_outcome(
 }
 
 fn copy_recursively(source: &Path, destination: &Path) -> Result<(), String> {
-    if source.is_dir() {
-        fs::create_dir_all(destination).map_err(|e| e.to_string())?;
+    let metadata = fs::symlink_metadata(source).map_err(|e| e.to_string())?;
+    if metadata.file_type().is_symlink() {
+        return Err("copying links is not supported; source preserved".into());
+    }
+    if metadata.is_dir() {
+        // A newly appearing folder/link must never be merged without consent.
+        fs::create_dir(destination).map_err(|e| e.to_string())?;
         for entry in fs::read_dir(source).map_err(|e| e.to_string())? {
             let entry = entry.map_err(|e| e.to_string())?;
-            let file_type = entry.file_type().map_err(|e| e.to_string())?;
-            let child_destination = destination.join(entry.file_name());
-            if file_type.is_dir() {
-                copy_recursively(&entry.path(), &child_destination)?;
-            } else {
-                fs::copy(entry.path(), &child_destination).map_err(|e| e.to_string())?;
-            }
+            copy_recursively(&entry.path(), &destination.join(entry.file_name()))?;
         }
         Ok(())
     } else {
-        if let Some(parent) = destination.parent() {
-            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-        fs::copy(source, destination).map_err(|e| e.to_string())?;
-        Ok(())
-    }
-}
-
-fn remove_recursively(path: &Path) -> Result<(), String> {
-    if path.is_dir() {
-        fs::remove_dir_all(path).map_err(|e| e.to_string())
-    } else {
-        fs::remove_file(path).map_err(|e| e.to_string())
+        super::safe_file::copy(source, destination, false).map_err(|e| e.to_string())
     }
 }
 
@@ -155,11 +141,28 @@ pub(crate) fn move_fallback(source: &Path, target: &Path) -> Result<(), ItemErro
             message: "destination already exists".to_string(),
         });
     }
-    resolve_move_item_outcome(
-        Err("rename failed".to_string()),
-        Some(copy_recursively(source, target).and_then(|_| remove_recursively(source))),
-    )
-    .map_err(io_item_error)
+    let metadata = fs::symlink_metadata(source).map_err(io_item_error)?;
+    if metadata.file_type().is_symlink() {
+        return Err(io_item_error(
+            "cannot copy a link during move fallback; source preserved",
+        ));
+    }
+    if metadata.is_dir() {
+        fs::create_dir(target).map_err(io_item_error)?;
+        for entry in fs::read_dir(source).map_err(io_item_error)? {
+            let entry = entry.map_err(io_item_error)?;
+            run_transfer_item(
+                TransferKind::Move,
+                &entry.path(),
+                &target.join(entry.file_name()),
+            )?;
+        }
+        // Never recursively erase entries that were not transferred.
+        fs::remove_dir(source).map_err(io_item_error)
+    } else {
+        super::safe_file::copy(source, target, false).map_err(io_item_error)?;
+        fs::remove_file(source).map_err(io_item_error)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -186,54 +189,9 @@ fn entry_exists(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok()
 }
 
-static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
-
-/// A not-yet-existing sibling name of `target` used as the staging file for
-/// an atomic replace (R-31-5).
-fn temp_sibling(target: &Path) -> PathBuf {
-    let name = target
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let parent = target.parent().unwrap_or_else(|| Path::new(""));
-    loop {
-        let n = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
-        let candidate = parent.join(format!(".{name}.{}-{n}.rftmp", std::process::id()));
-        if !entry_exists(&candidate) {
-            return candidate;
-        }
-    }
-}
-
-/// Removes a staging file, clearing a read-only bit copied from the source
-/// if that is what blocks the removal.
-fn remove_temp(path: &Path) {
-    if fs::remove_file(path).is_err() {
-        if let Ok(meta) = fs::metadata(path) {
-            let mut perms = meta.permissions();
-            #[allow(clippy::permissions_set_readonly_false)]
-            perms.set_readonly(false);
-            let _ = fs::set_permissions(path, perms);
-            let _ = fs::remove_file(path);
-        }
-    }
-}
-
-/// R-31-5: replaces the file `target` with the content of `source` by
-/// copying to a temporary sibling first and renaming it over `target`, so a
-/// failure at any point leaves the original `target` intact (and no
-/// temporary file behind).
+/// Replace only after a complete staged copy; failure keeps the old target.
 fn replace_file(source: &Path, target: &Path) -> Result<(), String> {
-    let temp = temp_sibling(target);
-    if let Err(err) = fs::copy(source, &temp) {
-        remove_temp(&temp);
-        return Err(err.to_string());
-    }
-    if let Err(err) = fs::rename(&temp, target) {
-        remove_temp(&temp);
-        return Err(err.to_string());
-    }
-    Ok(())
+    super::safe_file::copy(source, target, true).map_err(|e| e.to_string())
 }
 
 /// Move of a file onto an existing file: an atomic rename over the target,
@@ -350,9 +308,9 @@ fn merge_dir(kind: TransferKind, source: &Path, target: &Path, errors: &mut Vec<
         }
     }
     if matches!(kind, TransferKind::Move) && errors.len() == errors_before {
-        // `remove_dir` fails on a non-empty folder, which is exactly the
-        // "keep it if anything is left" rule; the failure is not an error.
-        let _ = fs::remove_dir(source);
+        if let Err(error) = fs::remove_dir(source) {
+            errors.push(io_item_error(error));
+        }
     }
 }
 

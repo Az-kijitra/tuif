@@ -8,6 +8,7 @@
 
 use super::test_support::*;
 use super::transfer::{copy_batch, move_batch, ConflictResolution};
+use std::fs;
 
 // AC-20-1 / R-31 / R-31-2: copying a folder over an existing folder with
 // "overwrite" MERGES: same-named files are replaced, destination-only files
@@ -383,4 +384,30 @@ fn skip_resolution_does_not_merge_into_an_existing_folder() {
 
     assert_eq!((summary.ok, summary.skipped, summary.failed), (0, 1, 0));
     assert_eq!(names(&root.path().join("dest/d")), vec!["old.txt"]);
+}
+
+#[cfg(windows)]
+#[test]
+fn move_merge_reports_failure_when_the_source_folder_cannot_be_removed() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let root = tempdir();
+    let source = write(root.path(), "src/d/item.txt", "keep")
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    fs::create_dir_all(root.path().join("dest/d")).unwrap();
+    let _lock = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(3)
+        .custom_flags(0x02000000)
+        .open(&source)
+        .unwrap();
+    let result = move_batch(
+        std::slice::from_ref(&source),
+        &root.path().join("dest"),
+        ConflictResolution::Overwrite,
+    );
+    assert_eq!((result.ok, result.failed), (0, 1), "{result:?}");
+    assert!(source.is_dir());
+    assert_eq!(read(&root.path().join("dest/d/item.txt")), "keep");
 }

@@ -1,0 +1,598 @@
+{
+  "exe_sha256": "3f8a2aa1d3e14032b058e8a3c2a46b03de4c1a264040a59fa0d3ae1c7c62bc8e",
+  "viewport": [
+    120,
+    28
+  ],
+  "slow": {
+    "files": 30000,
+    "first_busy_ms": 226.78350000933278,
+    "completed_ms": 19960.071300010895,
+    "spinner_frames": [
+      "-",
+      "/",
+      "\\",
+      "|"
+    ],
+    "frames": [
+      {
+        "ms": 226.78350000933278,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 415.379900005064,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 538.3970999973826,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 683.0401000042912,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 868.3397999993758,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 993.1084999989253,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 1124.0023999998812,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 1288.1956000055652,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 1432.6463000033982,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 1617.6072000089334,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 1751.2565000070026,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 1893.7692000035895,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 2037.5528000004124,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 2201.6912999970373,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 2369.513300000108,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 2472.5287000037497,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 2657.672500004992,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 2781.3251000043238,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 2965.756899997359,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 3089.0861000079894,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 3232.445200002985,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 3416.8669000064256,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 3540.856599996914,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 3704.9420999974245,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 3807.7186000009533,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 4076.373900010367,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 4137.951500000781,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 4323.191200004658,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 4425.867700003437,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 4610.703700003796,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 4733.790600002976,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 4919.849500001874,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 5052.8541000094265,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 5157.574099997873,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 5388.302000006661,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 5466.438400006155,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 5652.357700004359,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 5777.791700005764,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 5922.466500007431,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 6088.1829999998445,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 6296.714500000235,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 6399.708199998713,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 6523.194800000056,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 6771.221800008789,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 6842.080900009023,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 6975.612000009278,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 7155.695499997819,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 7278.813900004025,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 7464.544800008298,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 7662.051600011182,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 7723.581199999899,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 7888.962700002594,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 8012.3422000033315,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 8176.522800000384,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 8382.190900010755,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 8506.022900008247,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 8637.503300007666,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 8807.817400011118,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 8934.463099998538,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 9061.613300000317,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 9251.242900005309,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 9377.652199997101,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 9563.852300008875,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 9687.103200005367,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 9872.78150000202,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 9975.727500001085,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 10140.905300009763,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 10264.340900001116,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 10430.11510001088,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 10616.532400003052,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 10739.271099999314,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 10903.57120000408,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 11026.92270000989,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 11228.514300004463,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 11351.815400004853,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 11521.56439999817,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 11624.641000002157,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 11812.000600009924,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 11975.094599998556,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 12077.72090000799,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 12231.24480000115,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 12379.853700011154,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 12525.410800008103,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 12690.950999996858,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 12914.032900007442,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 13017.35650000046,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 13142.3780000041,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 13265.437800000655,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 13430.605600005947,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 13594.675900007132,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 13717.80490000674,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 13882.529100010288,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 14046.351500001037,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 14169.687400004477,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 14355.372600010014,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 14458.267000009073,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 14622.501400008332,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 14837.166099998285,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 14942.564299999503,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 15106.43159999745,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 15230.284700010088,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 15394.071000002441,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 15518.101599998772,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 15706.269000002067,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 15829.14940000046,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 16024.9874000001,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 16155.5473000044,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 16260.86629999918,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 16447.526000003563,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 16622.84290000389,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 16748.80510001094,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 16875.514800005476,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 17070.94400000642,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 17200.691100006225,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 17313.556599998265,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 17505.595900001936,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 17608.047800007625,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 17773.789700004272,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 17994.681900003343,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 18097.821900009876,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 18269.83270001074,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 18394.13390000118,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 18557.932399999117,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 18700.626800011378,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 18866.21050001122,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 18990.305700004683,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 19175.395600002958,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 19299.88649999723,
+        "status": "\\ Deleting..."
+      },
+      {
+        "ms": 19404.051100005745,
+        "status": "| Deleting..."
+      },
+      {
+        "ms": 19590.150200005155,
+        "status": "/ Deleting..."
+      },
+      {
+        "ms": 19713.276399997994,
+        "status": "- Deleting..."
+      },
+      {
+        "ms": 19898.202099997434,
+        "status": "\\ Deleting..."
+      }
+    ],
+    "basic_navigation_search_cancel": true,
+    "busy_inputs_blocked": true,
+    "completion_and_input_resumed": true,
+    "terminal_restored": true
+  },
+  "quick": {
+    "trash": false,
+    "failure": false,
+    "elapsed_ms": 76.97670000197832,
+    "busy_was_shown": false,
+    "expected_result": "1 succeeded / 0 failed",
+    "terminal_restored": true
+  },
+  "failure": {
+    "trash": false,
+    "failure": true,
+    "elapsed_ms": 114.4501999951899,
+    "busy_was_shown": false,
+    "expected_result": "0 succeeded / 1 failed",
+    "terminal_restored": true
+  },
+  "trash": {
+    "trash": true,
+    "failure": false,
+    "elapsed_ms": 245.86229999840725,
+    "busy_was_shown": false,
+    "expected_result": "1 succeeded / 0 failed",
+    "terminal_restored": true
+  },
+  "gui_check": {
+    "confirmed": false,
+    "reason": "Computer Use launch_app: product policy blocks this app: C:\\Users\\14254\\AppData\\Local\\Microsoft\\WindowsApps\\wt.exe"
+  },
+  "verification": {
+    "tests_passed": 920,
+    "doctests_ignored": 15,
+    "clippy": true,
+    "fmt": true,
+    "release_build": true,
+    "small_screen_test_backend": [
+      18,
+      6
+    ],
+    "sftp_live_tested": false
+  },
+  "raw_vt_sha256": {
+    "slow": "991cfb770347ca03efa5bd51aa9f359a20ad4ce7cab29c0aff89ce4c18c92e93",
+    "quick": "b4733f273807656f64a10b453874e5182c39d55d9f82a054720bc616dcbe87c5",
+    "failure": "388c6affe49c671db1fa359f40092ce843c23151769650d8219545420e22dbe0",
+    "trash": "369dc04f789b7be975d1d2fe244afa5a93b9ab2f740a148ceeaf6d3886181e53"
+  }
+}

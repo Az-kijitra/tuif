@@ -1,0 +1,133 @@
+{
+  "verification": {
+    "tests_passed": 965,
+    "ignored": 16,
+    "sftp_protocol_tests": 10,
+    "fmt": true,
+    "clippy_all_targets": true,
+    "release_build": true,
+    "sftp_live_server_tested": false,
+    "windows_terminal_gui_automated": false
+  },
+  "transfer_runtime": {
+    "exe_sha256": "6a4422c5d70294a47c035a120035f7b0d86c563bd129c7e7ec80a31e98cbe9cd",
+    "utc": "2026-12-31T01:39:19Z",
+    "viewport": [
+      120,
+      28
+    ],
+    "copy_move": {
+      "files_verified": 3002,
+      "copy": {
+        "first_busy_ms": 246.37250000159838,
+        "elapsed_ms": 10035.999900001116,
+        "completed_status": "Items: 3002 [Yank:3002] | Transfer complete: 3002 succeeded / 0 failed",
+        "busy_inputs_blocked": true,
+        "cancel_requested": false
+      },
+      "move": {
+        "first_busy_ms": 266.4118000011513,
+        "elapsed_ms": 2764.3593000011606,
+        "completed_status": "Items: 3002 | Transfer complete: 3002 succeeded / 0 failed",
+        "busy_inputs_blocked": true,
+        "cancel_requested": false
+      },
+      "bytes_verified": true,
+      "original_source_preserved": true,
+      "move_source_removed": true,
+      "input_resumed": true,
+      "terminal_restored": true,
+      "raw_vt_sha256": "a568fa422b3f671448be2f54be526f7e1ac5973bf468b8c9a0ce4606f813fdaf"
+    },
+    "conflicts": {
+      "prompt_immediate": true,
+      "skip_all": true,
+      "overwrite_all": true,
+      "prompt_cancel": true,
+      "source_preserved": true,
+      "terminal_restored": true,
+      "raw_vt_sha256": "34fecb454072bcc14a32e94958e20b7b908f385868490ea34ce443deaa1e088e"
+    },
+    "cancellation": {
+      "first_busy_ms": 245.576200000869,
+      "elapsed_ms": 761.1235000003944,
+      "completed_status": "Items: 0 [Yank:3002] | Transfer cancelled (0 completed)",
+      "busy_inputs_blocked": true,
+      "cancel_requested": true,
+      "source_preserved": true,
+      "completed_files_verified": 0,
+      "input_resumed": true,
+      "terminal_restored": true,
+      "raw_vt_sha256": "7e6cdf1a23a4d10684de992bb994af17cc1a6556d78f2bfad10b0fc780de7f47"
+    },
+    "missing_source": {
+      "first_busy_ms": null,
+      "elapsed_ms": 82.47730000039155,
+      "frames": [],
+      "completed_status": "Items: 0 [Yank:1] | Transfer complete: 0 succeeded / 1 failed | source not found (D:\\asada\\tuif\\target\\file-safety-chec",
+      "busy_inputs_blocked": false,
+      "cancel_requested": false,
+      "input_resumed": true,
+      "terminal_restored": true,
+      "raw_vt_sha256": "80eb1b519806f2cb94183528e7a1e9790ba7b7c4d4145d0fac31cf916d4a8289"
+    },
+    "quick_move": {
+      "first_busy_ms": null,
+      "elapsed_ms": 82.41669999915757,
+      "frames": [],
+      "completed_status": "Items: 1 | Transfer complete: 1 succeeded / 0 failed",
+      "busy_inputs_blocked": false,
+      "cancel_requested": false,
+      "internal_clipboard_cleared": true,
+      "terminal_restored": true,
+      "raw_vt_sha256": "8d40d1b0b25e78401ae3520a82d83122ac148d181d1806e8c424e5123036c69b"
+    }
+  },
+  "zip_runtime": {
+    "exe_sha256": "6a4422c5d70294a47c035a120035f7b0d86c563bd129c7e7ec80a31e98cbe9cd",
+    "existing_zip_preserved": true,
+    "new_zip_verified": true,
+    "extraction_verified": true,
+    "terminal_restored": true
+  },
+  "installed_runtime": {
+    "exe_sha256": "6a4422c5d70294a47c035a120035f7b0d86c563bd129c7e7ec80a31e98cbe9cd",
+    "utc": "2026-12-31T01:41:45Z",
+    "viewport": [
+      120,
+      28
+    ],
+    "quick_move": {
+      "first_busy_ms": null,
+      "elapsed_ms": 82.82890000009502,
+      "frames": [],
+      "completed_status": "Items: 1 | Transfer complete: 1 succeeded / 0 failed",
+      "busy_inputs_blocked": false,
+      "cancel_requested": false,
+      "internal_clipboard_cleared": true,
+      "terminal_restored": true,
+      "raw_vt_sha256": "3ecd249e2d144da46d01c562a67278d2052624f2f5d723c9d6a0c801783506b7"
+    }
+  },
+  "installation": {
+    "installed_path": "C:\\Users\\14254\\AppData\\Local\\Programs\\tuif\\tuif.exe",
+    "version": "tuif 0.1.2",
+    "sha256_before": "e8d0ffc3c7fcc9b754ee5a47dad7a65029059fbbcdd576598734873c4cc48d2e",
+    "sha256_after": "6a4422c5d70294a47c035a120035f7b0d86c563bd129c7e7ec80a31e98cbe9cd",
+    "previous_executable": "C:\\Users\\14254\\AppData\\Local\\Programs\\tuif\\tuif.previous-20261231-104132.exe",
+    "backup_directory": "D:\\asada\\tuif\\target\\file-safety-check\\install\\backup",
+    "running_before_update": [
+      {
+        "Id": 17588,
+        "Path": "C:\\Users\\14254\\AppData\\Local\\Programs\\tuif\\tuif.exe"
+      }
+    ],
+    "config_unchanged": true,
+    "terminal_settings_unchanged": true,
+    "updated_at": "2026-12-31T10:41:32.8878402+09:00"
+  },
+  "package": {
+    "path": "dist\\file-operation-safety-fix\\tuif-v0.1.2-windows-x86_64.zip",
+    "sha256": "e9b725e415604ce0bd66e2d7d5c3abab974335cc01096186579fa0155715b161"
+  }
+}

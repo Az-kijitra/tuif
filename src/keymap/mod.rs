@@ -201,7 +201,9 @@ impl ActionId {
             ActionId::HistoryJumpList => "Ctrl+J",
             ActionId::JumpAdd => "Ctrl+Shift+J,M",
             ActionId::ToggleSize => "Ctrl+Shift+S",
-            ActionId::ToggleTime => "Ctrl+Shift+T",
+            // Windows Terminal consumes Ctrl+Shift+T for a new tab. Keep it
+            // as a legacy alias, but advertise the forwarded Ctrl+T chord.
+            ActionId::ToggleTime => "Ctrl+T,Ctrl+Shift+T",
             ActionId::ZipCreate => "Z,Ctrl+Alt+Z",
             ActionId::ZipExtract => "Shift+Z,Ctrl+Alt+X",
             ActionId::ActionMenu => "Semicolon,F9",

@@ -385,6 +385,7 @@ impl Run<'_> {
             .map_err(|e| e.with_entry(entry.entry_path.clone()))?;
         }
         temp.file().flush().map_err(|e| io_failure(&e, entry))?;
+        temp.file().sync_all().map_err(|e| io_failure(&e, entry))?;
         temp.close_handle();
         (hooks.before_commit)(&entry.target);
         if overwrite {

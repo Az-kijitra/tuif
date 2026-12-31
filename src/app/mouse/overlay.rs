@@ -6,6 +6,9 @@ impl AppState {
     pub(super) fn handle_overlay_mouse(&mut self, ev: MouseEvent, area: ratatui::layout::Rect) {
         match self.overlay.clone() {
             OverlayMode::None => {}
+            OverlayMode::ConfirmDelete { request, .. } => {
+                self.overlay_mouse_delete(ev, area, request);
+            }
             OverlayMode::Input { .. } => self.overlay_mouse_input(ev, area),
             OverlayMode::ActionMenu { cursor } => self.overlay_mouse_action_menu(ev, area, cursor),
             OverlayMode::RunScriptMenu { path, cursor } => {

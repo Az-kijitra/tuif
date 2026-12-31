@@ -207,7 +207,7 @@ fn conflict_overwrite_replaces_one_file_then_asks_again() {
     assert_eq!(read(&root.join("dst/b.txt")), "old b.txt");
     assert_eq!(
         app.status_message,
-        "Transfer complete: 1 succeeded / 0 failed"
+        "Transfer complete: 1 succeeded / 0 failed / 1 skipped (source retained)"
     );
 }
 
@@ -249,8 +249,39 @@ fn conflict_skip_all_asks_only_once_and_leaves_destination() {
     assert_eq!(read(&root.join("dst/b.txt")), "old b.txt");
     assert_eq!(
         app.status_message,
-        "Transfer complete: 0 succeeded / 0 failed"
+        "Transfer complete: 0 succeeded / 0 failed / 2 skipped (source retained)"
     );
+}
+
+#[test]
+fn repeated_pastes_reset_conflict_policy_after_skip_and_overwrite_all() {
+    let _clip = lock_clipboard();
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    conflicting_tree(root);
+    let mut app = fresh_app(root);
+    paste_all_from_src(&mut app, 'y');
+    for (index, choice) in [KeyCode::Char('k'), KeyCode::Char('a'), KeyCode::Esc]
+        .into_iter()
+        .enumerate()
+    {
+        if index != 0 {
+            app.handle_key_event(key(KeyCode::Char('p')));
+        }
+        assert_eq!(wait(&mut app), Waited::ConflictPrompt("a.txt".into()));
+        app.handle_key_event(key(choice));
+        wait_finished(&mut app);
+        let content = if index == 0 { "old" } else { "new" };
+        for name in ["a.txt", "b.txt"] {
+            assert_eq!(
+                read(&root.join("dst").join(name)),
+                format!("{content} {name}")
+            );
+            assert_eq!(read(&root.join("src").join(name)), format!("new {name}"));
+        }
+        assert!(app.clipboard.is_some());
+    }
+    assert_eq!(app.status_message, "Transfer cancelled (0 completed)");
 }
 
 #[test]
@@ -318,10 +349,9 @@ fn conflict_cancel_during_move_keeps_sources_and_clipboard() {
     assert!(app.clipboard.is_some(), "a cancelled move can be retried");
 }
 
-/// Current behavior: a move whose conflicts were all skipped still counts as "no failures",
-/// so the clipboard is cleared even though the skipped sources stay where they were.
+/// A skipped move keeps its source and its retryable cut clipboard.
 #[test]
-fn conflict_skip_during_move_keeps_source_and_clears_clipboard() {
+fn conflict_skip_during_move_keeps_source_and_clipboard() {
     let _clip = lock_clipboard();
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
@@ -335,7 +365,8 @@ fn conflict_skip_during_move_keeps_source_and_clears_clipboard() {
 
     assert_eq!(read(&root.join("src/a.txt")), "new a.txt");
     assert_eq!(read(&root.join("dst/a.txt")), "old a.txt");
-    assert!(app.clipboard.is_none());
+    assert!(app.clipboard.is_some());
+    assert!(app.status_message.contains("skipped"));
 }
 
 // --- Pastes that must not touch data -------------------------------------------------------
@@ -356,7 +387,8 @@ fn paste_into_same_folder_is_skipped_without_prompt() {
 
         assert_eq!(read(&root.join("file.txt")), "keep", "op {op}");
         assert_eq!(
-            app.status_message, "Transfer complete: 0 succeeded / 0 failed",
+            app.status_message,
+            "Transfer complete: 0 succeeded / 0 failed / 1 skipped (source retained)",
             "op {op}"
         );
     }
@@ -380,9 +412,11 @@ fn paste_folder_into_itself_fails_and_keeps_source() {
 
         assert!(!root.join("box/box").exists(), "op {op}");
         assert_eq!(read(&root.join("box/inner.txt")), "inner", "op {op}");
-        assert_eq!(
-            app.status_message, "Transfer complete: 0 succeeded / 1 failed",
-            "op {op}"
+        assert!(
+            app.status_message
+                .starts_with("Transfer complete: 0 succeeded / 1 failed"),
+            "op {op}: {}",
+            app.status_message
         );
         if op == 'x' {
             assert!(app.clipboard.is_some(), "a failed move keeps the clipboard");

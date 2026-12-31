@@ -8,7 +8,7 @@ mod common;
 
 use common::*;
 use crossterm::event::KeyCode;
-use tuif::app::{InputPromptKind, OverlayMode};
+use tuif::app::{DeleteRequest, InputPromptKind, OverlayMode};
 
 fn sample_dir() -> tempfile::TempDir {
     let tmp = tempfile::tempdir().unwrap();
@@ -26,7 +26,7 @@ fn input_buffer(overlay: &OverlayMode) -> &str {
     }
 }
 
-// ---------------------------------------------------------------- Input: delete confirmation
+// ---------------------------------------------------------------- Delete confirmation
 
 #[test]
 fn confirm_delete_n_and_esc_keep_the_file() {
@@ -38,8 +38,8 @@ fn confirm_delete_n_and_esc_keep_the_file() {
         app.handle_key_event(shift('D'));
         assert!(matches!(
             &app.overlay,
-            OverlayMode::Input {
-                kind: InputPromptKind::ConfirmDelete {
+            OverlayMode::ConfirmDelete {
+                request: DeleteRequest::Local {
                     permanent: true,
                     ..
                 },
@@ -61,6 +61,7 @@ fn confirm_delete_y_deletes_permanently_and_reports() {
     app.handle_key_event(shift('D'));
     app.handle_key_event(key(KeyCode::Char('y')));
 
+    common::wait_for_operation(&mut app);
     assert_eq!(app.overlay, OverlayMode::None);
     assert!(!tmp.path().join("file1.txt").exists());
     assert!(

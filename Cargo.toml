@@ -25,6 +25,7 @@ regex = "1"
 serde = { version = "1", features = ["derive"] }
 toml = "0.8"
 trash = "3"
+tempfile = "3"
 zip = { version = "7", default-features = false, features = ["deflate", "time"] }
 time = { version = "0.3", default-features = false, features = ["std", "local-offset"] }
 encoding_rs = "0.8"
@@ -34,7 +35,8 @@ russh-sftp = "3"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "io-util", "sync", "macros"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Security_Credentials", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_DataExchange", "Win32_System_Memory"] }
+# Reuse the COM binding version already in Cargo.lock; submit folders as single items.
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Security_Credentials", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Console", "Win32_System_DataExchange", "Win32_System_Memory"] }
 
 [dev-dependencies]
-tempfile = "3"

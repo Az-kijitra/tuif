@@ -4,6 +4,8 @@ use super::*;
 
 impl AppState {
     pub fn reload_dir(&mut self) {
+        // A reload must observe additions/removals in every expanded folder.
+        self.tree_children_cache.clear();
         if let (Some(session), Some(rdir)) = (&self.remote_session, &self.remote_dir) {
             let rdir = rdir.clone();
             match session.list_dir(&rdir, self.ui_state.ui_show_hidden) {
@@ -36,15 +38,16 @@ impl AppState {
                     self.current_dir = existing;
                 }
             }
-            match query::fs_list_dir_with_options(
-                &self.current_dir,
-                self.ui_state.ui_show_hidden,
-                &self.ui_state.sort_key,
-                &self.ui_state.sort_order,
-                self.general.dirs_first,
-                self.general.natural_sort,
-            ) {
-                Ok(list) => {
+            match query::read_dir_entries(&self.current_dir, self.ui_state.ui_show_hidden) {
+                Ok(mut list) => {
+                    self.cache_current_child_dirs(&list);
+                    query::sort_entries_with_options(
+                        &mut list,
+                        &self.ui_state.sort_key,
+                        &self.ui_state.sort_order,
+                        self.general.dirs_first,
+                        self.general.natural_sort,
+                    );
                     self.entries = list;
                     self.apply_filter();
                 }
@@ -56,7 +59,6 @@ impl AppState {
                 }
             }
         }
-        self.tree_children_cache.clear();
         self.rebuild_tree();
     }
 

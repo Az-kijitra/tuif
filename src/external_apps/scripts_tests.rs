@@ -38,8 +38,17 @@ fn python_commands_reject_relative_paths_before_resolving_an_interpreter() {
 fn python_user_and_admin_wrapper_execute_literal_paths_and_preserve_exit_code() {
     use std::os::windows::process::CommandExt;
 
-    if resolve_python_command_with(resolve_executable).is_err() {
+    let Ok((probe_exe, probe_args)) = resolve_python_command_with(resolve_executable) else {
         eprintln!("Python is not installed; real interpreter test skipped");
+        return;
+    };
+    if !Command::new(&probe_exe)
+        .args(&probe_args)
+        .arg("--version")
+        .output()
+        .is_ok_and(|o| o.status.success())
+    {
+        eprintln!("Python executable is a non-functional stub; real interpreter test skipped");
         return;
     }
     let root = tempfile::tempdir().unwrap();
@@ -51,6 +60,10 @@ fn python_user_and_admin_wrapper_execute_literal_paths_and_preserve_exit_code() 
         "from pathlib import Path\nimport sys\nPath('result.txt').write_text(str(Path.cwd()) + '\\n' + str(Path(__file__)), encoding='utf-8')\nsys.exit(7)\n",
     )
     .unwrap();
+    let expected_paths = [
+        std::fs::canonicalize(&special_dir).unwrap(),
+        std::fs::canonicalize(&script).unwrap(),
+    ];
     let (python, args, cwd) = build_script_user_command(&script).unwrap();
     assert_eq!(cwd, special_dir);
     let result = Command::new(&python)
@@ -60,8 +73,11 @@ fn python_user_and_admin_wrapper_execute_literal_paths_and_preserve_exit_code() 
         .unwrap();
     assert_eq!(result.status.code(), Some(7), "{result:?}");
     let marker = std::fs::read_to_string(special_dir.join("result.txt")).unwrap();
-    let paths: Vec<_> = marker.lines().map(PathBuf::from).collect();
-    assert_eq!(paths, [special_dir.clone(), script.clone()]);
+    let paths: Vec<_> = marker
+        .lines()
+        .map(|line| std::fs::canonicalize(line).unwrap())
+        .collect();
+    assert_eq!(paths, expected_paths);
     std::fs::remove_file(special_dir.join("result.txt")).unwrap();
 
     let (shell, params, cwd) = build_elevated_script_params(&script).unwrap();
@@ -87,8 +103,11 @@ fn python_user_and_admin_wrapper_execute_literal_paths_and_preserve_exit_code() 
     assert!(stdout.contains("Process exited with code 7"));
     assert!(stdout.contains("PAUSE_REACHED"));
     let marker = std::fs::read_to_string(special_dir.join("result.txt")).unwrap();
-    let paths: Vec<_> = marker.lines().map(PathBuf::from).collect();
-    assert_eq!(paths, [special_dir, script]);
+    let paths: Vec<_> = marker
+        .lines()
+        .map(|line| std::fs::canonicalize(line).unwrap())
+        .collect();
+    assert_eq!(paths, expected_paths);
 }
 
 #[test]

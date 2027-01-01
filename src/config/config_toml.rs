@@ -326,6 +326,46 @@ impl Default for ViewerConfig {
     }
 }
 
+/// File & folder properties editor backend configured in `[properties]` of `config.toml`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PropertiesTool {
+    /// Open Windows native Properties dialog (`SHObjectProperties`) in a detached helper process.
+    #[default]
+    Shell,
+    /// Launch a user-configured external program (`custom_program`, `custom_args`, `custom_is_gui`).
+    Custom,
+}
+
+impl PropertiesTool {
+    pub fn parse(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "custom" | "external" => Self::Custom,
+            "shell" | "windows" | "native" | "default" => Self::Shell,
+            _ => Self::Shell,
+        }
+    }
+}
+
+/// Single-item file & folder properties configuration in `[properties]` of `config.toml`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PropertiesConfig {
+    pub tool: PropertiesTool,
+    pub custom_program: Option<String>,
+    pub custom_args: Vec<String>,
+    pub custom_is_gui: bool,
+}
+
+impl Default for PropertiesConfig {
+    fn default() -> Self {
+        Self {
+            tool: PropertiesTool::Shell,
+            custom_program: None,
+            custom_args: vec!["{path}".to_string()],
+            custom_is_gui: true,
+        }
+    }
+}
+
 /// One `[[external_apps]]` entry as written in `config.toml`, before key-chord validation
 /// (that happens in `external_apps::merge_user_apps`).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -349,6 +389,7 @@ pub struct ConfigTomlLoadResult {
     pub transfer: TransferConfig,
     pub pane: PaneConfig,
     pub viewer: ViewerConfig,
+    pub properties: PropertiesConfig,
     pub external_apps: Vec<RawExternalApp>,
     /// Human-readable notes about `[[external_apps]]` entries that were skipped.
     pub external_apps_errors: Vec<String>,
@@ -365,6 +406,7 @@ impl Default for ConfigTomlLoadResult {
             transfer: TransferConfig::default(),
             pane: PaneConfig::default(),
             viewer: ViewerConfig::default(),
+            properties: PropertiesConfig::default(),
             external_apps: Vec::new(),
             external_apps_errors: Vec::new(),
         }
@@ -389,6 +431,7 @@ fn whole_file_failure(message: String, line: Option<u32>) -> ConfigTomlLoadResul
         transfer: TransferConfig::default(),
         pane: PaneConfig::default(),
         viewer: ViewerConfig::default(),
+        properties: PropertiesConfig::default(),
         external_apps: Vec::new(),
         external_apps_errors: Vec::new(),
     }
@@ -688,6 +731,25 @@ pub fn load(path: &Path) -> ConfigTomlLoadResult {
         }
     }
 
+    let mut properties = PropertiesConfig::default();
+    if let Some(toml::Value::Table(pr_table)) = table.get("properties") {
+        if let Some(toml::Value::String(s)) = pr_table.get("tool") {
+            properties.tool = PropertiesTool::parse(s);
+        }
+        if let Some(toml::Value::String(s)) = pr_table.get("custom_program") {
+            let trimmed = s.trim();
+            if !trimmed.is_empty() {
+                properties.custom_program = Some(trimmed.to_string());
+            }
+        }
+        if let Some(args) = string_array(pr_table.get("custom_args")) {
+            properties.custom_args = args;
+        }
+        if let Some(toml::Value::Boolean(b)) = pr_table.get("custom_is_gui") {
+            properties.custom_is_gui = *b;
+        }
+    }
+
     let keymap = match (table.get("input_keymap_custom"), table.get("keymap")) {
         (None, None) => KeymapRawLoadResult::default(),
         (legacy, modern) => {
@@ -756,6 +818,7 @@ pub fn load(path: &Path) -> ConfigTomlLoadResult {
         transfer,
         pane,
         viewer,
+        properties,
         external_apps,
         external_apps_errors,
     }
@@ -1261,6 +1324,42 @@ chafa_path = "C:\\Tools\\chafa.exe"
         assert_eq!(r.viewer.image_protocol, ImageProtocol::Symbols);
         assert_eq!(r.viewer.max_image_mb, 100);
         assert_eq!(r.viewer.chafa_path.as_deref(), Some(r"C:\Tools\chafa.exe"));
+    }
+
+    #[test]
+    fn loads_properties_config_and_defaults_to_shell() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        fs::write(&path, "").unwrap();
+        let def = load(&path);
+        assert_eq!(def.properties.tool, PropertiesTool::Shell);
+        assert_eq!(def.properties.custom_program, None);
+        assert_eq!(def.properties.custom_args, vec!["{path}".to_string()]);
+        assert!(def.properties.custom_is_gui);
+
+        let custom = r#"
+[properties]
+tool = "custom"
+custom_program = "BulkFileChanger.exe"
+custom_args = ["/file", "{path}", "{dir}"]
+custom_is_gui = false
+"#;
+        fs::write(&path, custom).unwrap();
+        let r = load(&path);
+        assert_eq!(r.properties.tool, PropertiesTool::Custom);
+        assert_eq!(
+            r.properties.custom_program.as_deref(),
+            Some("BulkFileChanger.exe")
+        );
+        assert_eq!(
+            r.properties.custom_args,
+            vec![
+                "/file".to_string(),
+                "{path}".to_string(),
+                "{dir}".to_string()
+            ]
+        );
+        assert!(!r.properties.custom_is_gui);
     }
 
     #[test]

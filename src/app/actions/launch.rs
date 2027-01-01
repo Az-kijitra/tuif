@@ -156,6 +156,132 @@ impl AppState {
         }
     }
 
+    /// Opens the Properties editor for a single local file or folder.
+    /// Aborts with a status message if multiple items are selected (prevents accidental bulk edits).
+    pub fn open_properties(&mut self) {
+        let target = if self.focus_pane == FocusPane::Tree {
+            let Some(node) = self.tree_nodes.get(self.tree_cursor) else {
+                return;
+            };
+            if node.remote.is_some() {
+                self.status_message =
+                    "Properties is only available for local files and folders".to_string();
+                return;
+            }
+            LaunchTarget::from_entry(&node.path, true, &self.current_dir)
+        } else {
+            if self.is_remote() {
+                self.status_message =
+                    "Properties is only available for local files and folders".to_string();
+                return;
+            }
+            if self.selected_paths.len() > 1 {
+                self.status_message =
+                    "Properties supports a single item only (clear selection or select 1 item)"
+                        .to_string();
+                return;
+            }
+            if self.selected_paths.len() == 1 {
+                let p = self.selected_paths.iter().next().unwrap().clone();
+                let is_dir = p.is_dir();
+                LaunchTarget::from_entry(&p, is_dir, &self.current_dir)
+            } else if let Some(entry) = self.focused_entry() {
+                LaunchTarget::from_entry(
+                    &entry.path,
+                    entry.entry_type == EntryType::Dir,
+                    &self.current_dir,
+                )
+            } else {
+                self.status_message = "No item selected".to_string();
+                return;
+            }
+        };
+
+        let name = target
+            .path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| target.path.to_string_lossy().into_owned());
+
+        match self.properties.tool {
+            crate::config::config_toml::PropertiesTool::Shell => {
+                match crate::external_apps::spawn_shell_properties_dialog(&target.path) {
+                    Ok(()) => {
+                        self.status_message = format!("Opened properties: {name}");
+                    }
+                    Err(e) => {
+                        self.status_message = e;
+                    }
+                }
+            }
+            crate::config::config_toml::PropertiesTool::Custom => {
+                let Some(program) = self
+                    .properties
+                    .custom_program
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+                else {
+                    self.status_message =
+                        "Properties tool is 'custom', but [properties].custom_program is empty in config.toml"
+                            .to_string();
+                    return;
+                };
+                let Some(exe) = resolve_executable(&program) else {
+                    self.status_message =
+                        format!("Cannot open properties: executable '{program}' not found in PATH");
+                    return;
+                };
+                let args = match crate::external_apps::build_custom_properties_args(
+                    &self.properties.custom_args,
+                    &target,
+                ) {
+                    Ok(a) => a,
+                    Err(e) => {
+                        self.status_message = format!("Properties argument error: {e}");
+                        return;
+                    }
+                };
+                if self.properties.custom_is_gui {
+                    match crate::external_apps::spawn_gui_nonblocking(&exe, &args, &target.dir) {
+                        Ok(()) => {
+                            self.status_message = format!("Opened properties ({program}): {name}");
+                        }
+                        Err(e) => {
+                            self.status_message = e;
+                        }
+                    }
+                    return;
+                }
+                if self.pane.route_editors && self.ensure_companion_pane(false) {
+                    if let Some(host) = &self.pane_host {
+                        let cmd = crate::pane_ipc::protocol::PaneCommand::Edit {
+                            app_name: format!("Properties ({program})"),
+                            exe: exe.to_string_lossy().into_owned(),
+                            args: args.clone(),
+                            working_dir: target.dir.to_string_lossy().into_owned(),
+                            return_focus_direction: Some(host.return_focus_direction().to_string()),
+                        };
+                        if host.send(&cmd).is_ok() {
+                            host.focus_companion();
+                            self.status_message =
+                                format!("Opened properties ({program}) in companion pane");
+                            return;
+                        }
+                    }
+                }
+                self.pending_launch = Some(PendingExternalLaunch {
+                    app_name: format!("Properties ({program})"),
+                    exe,
+                    args,
+                    working_dir: target.dir,
+                    pause_on_exit: false,
+                });
+            }
+        }
+    }
+
     /// Opens the privilege selection popup (User / Administrator) for a local script.
     pub fn open_run_script_menu(&mut self) {
         if self.focus_pane != FocusPane::FileList || self.is_remote() {

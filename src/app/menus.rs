@@ -6,7 +6,7 @@ impl AppState {
     pub(super) fn execute_menubar_item(&mut self, cat_idx: usize, item_idx: usize) {
         match cat_idx {
             0 => {
-                // File: Open in tuif, Open with Windows Default App, Run Script, New File, New Folder, Rename, Delete, Create ZIP, Extract ZIP, [External CUI tools...], Exit, Exit & Cd
+                // File: Open in tuif, Open with Windows Default App, Run Script, New File, New Folder, Rename, Delete, Create ZIP, Extract ZIP, Properties, [External CUI tools...], Exit, Exit & Cd
                 let ext_count = self.external_apps.len();
                 match item_idx {
                     0 => self.execute_action(ActionId::Open),
@@ -18,8 +18,9 @@ impl AppState {
                     6 => self.execute_action(ActionId::Delete),
                     7 => self.execute_action(ActionId::ZipCreate),
                     8 => self.execute_action(ActionId::ZipExtract),
-                    i if i >= 9 && i < 9 + ext_count => self.trigger_external_app(i - 9),
-                    i if i == 9 + ext_count => self.execute_action(ActionId::Exit),
+                    9 => self.execute_action(ActionId::Properties),
+                    i if i >= 10 && i < 10 + ext_count => self.trigger_external_app(i - 10),
+                    i if i == 10 + ext_count => self.execute_action(ActionId::Exit),
                     _ => self.execute_action(ActionId::ExitAndCd),
                 }
             }
@@ -206,6 +207,7 @@ impl AppState {
             9 => self.execute_action(ActionId::NewFolder),
             10 => self.execute_action(ActionId::ZipCreate),
             11 => self.execute_action(ActionId::ZipExtract),
+            12 => self.execute_action(ActionId::Properties),
             ext_idx => self.trigger_external_app(ext_idx - ACTION_MENU_FIXED_COUNT),
         }
     }

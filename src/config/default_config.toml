@@ -74,6 +74,14 @@ max_image_mb = 50
 # Optional explicit path to chafa.exe (auto-detected from PATH / winget / scoop if empty)
 chafa_path = ""
 
+[properties]
+# File/folder properties tool (single item): "shell" (Windows native Properties dialog, default), "custom"
+tool = "shell"
+# External tool settings when tool = "custom" (placeholders: {path}, {dir})
+custom_program = ""
+custom_args = ["{path}"]
+custom_is_gui = true
+
 # Override individual colors on top of the theme.
 # Values: color names ("cyan", "dark_gray", ...), 256-color index ("0"-"255"), or "#RRGGBB".
 # [colors]

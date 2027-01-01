@@ -94,6 +94,7 @@ winget install junegunn.fzf            # ファジー検索
 winget install BurntSushi.ripgrep.MSVC # 全文検索
 winget install sharkdp.bat             # ビューアのシンタックスハイライト
 winget install hpjansson.Chafa         # 画像ビューア（Sixel 写真画質 / Symbols 表示）
+winget install Microsoft.Edit          # Microsoft Edit (TUI テキストエディタ, Ctrl+Alt+M)
 ```
 
 > **画像表示（Chafa）について**: `winget install hpjansson.Chafa`（または `scoop install chafa`）を実行して新しいターミナルを開き直すと、`Enter` や WT 分割ペインで画像を表示できます。Windows Terminal v1.22 以上では Sixel により写真画質で描画されます（詳細は [ユーザーマニュアル 1.1](docs/user_manual.md#11-画像表示用ツール-chafa-の導入手順) を参照）。
@@ -112,8 +113,9 @@ Markdown のプレビュー表示には `leaf` を使います（導入方法は
 - **内蔵ビューア（テキスト・Markdown・画像）**: `Enter` でテキスト / ソースコード / Markdown（ビューア内検索 `/` `n` `N` 対応）および画像（`chafa` による Sixel 写真画質 / Symbols 表示、`m` で切替）を表示します。
 - **Windows Terminal 分割ペイン連携**: `Ctrl+\`（または `tuif --split`、既存右ペインで `tfp`）でコンパニオンペインを接続し、ビューア（テキスト・画像、`Alt+P` ライブプレビュー対応）・エディタ（`nvim` 等）・非管理者スクリプト実行結果を別ペインへ統合表示します（左ペインから `Alt+J`/`Alt+K` でスクロール可能、`tuif` 終了時に自動クローズ）。
 - **ZIP**: `z` で圧縮、`Z` で展開。
+- **プロパティ編集（単一対象）**: `i` キーや右クリックメニューから Windows 標準のプロパティ画面（属性・ブロック解除・セキュリティ/ACL・詳細情報）を開けます。`config.toml` の `[properties]` で任意の外部プロパティツール（`BulkFileChanger` 等）への差し替えにも対応します（複数選択時は誤編集防止のため中断）。
 - **SFTP**: `Ctrl+S` で接続マネージャーを開きます。ホスト鍵は初回接続時に確認して保存し（TOFU）、パスワードは Windows 資格情報マネージャーに保存します。
-- **外部ツール連携・スクリプト実行**: fzf / ripgrep / bat / Neovim / Lazygit / VS Code / pwsh を起動できます。`.ps1` / `.bat` / `.cmd` / `.py` は `e` キーや右クリックメニューから**非管理者／管理者権限（UAC）を選んで実行**できます。任意のアプリを `config.toml` でキーに割り当てることもできます。
+- **外部ツール連携・スクリプト実行**: fzf / ripgrep / bat / Neovim / Microsoft Edit (`edit`) / Lazygit / VS Code / pwsh を起動できます。`.ps1` / `.bat` / `.cmd` / `.py` は `e` キーや右クリックメニューから**非管理者／管理者権限（UAC）を選んで実行**できます。任意のアプリを `config.toml` でキーに割り当てることもできます。
 - **履歴とジャンプリスト**: `Ctrl+Y` で訪問履歴、`m` / `Ctrl+J` でブックマーク。
 - **カスタマイズ**: テーマ 6 種、色の個別上書き、キーマップの変更、アイコン（Nerd Font / Unicode / ASCII）。
 
@@ -127,9 +129,10 @@ Markdown のプレビュー表示には `leaf` を使います（導入方法は
 | `y` / `x` / `p` | コピー / 切り取り / 貼り付け | `/` | 絞り込み検索 |
 | `d` / `D` | ごみ箱へ / 完全削除 | `Ctrl+P` | ファイル名ファジー検索 |
 | `r` | リネーム | `Ctrl+G` | 全文検索 |
-| `z` / `Z` | ZIP 圧縮 / 展開 | `Ctrl+S` | SFTP 接続 |
-| `;` | アクションメニュー | `Ctrl+\` | WT 分割ペイン開閉 |
-| `Alt+P` / `Alt+J` `K` | ライブプレビュー / 右ペインスクロール | `q` / `Ctrl+Q` | 終了 / 終了してそのフォルダへ cd |
+| `i` | プロパティ編集（単一対象） | `Ctrl+S` | SFTP 接続 |
+| `z` / `Z` | ZIP 圧縮 / 展開 | `Ctrl+\` | WT 分割ペイン開閉 |
+| `;` | アクションメニュー | `Alt+P` / `Alt+J` `K` | ライブプレビュー / 右ペインスクロール |
+| `q` / `Ctrl+Q` | 終了 / 終了してそのフォルダへ cd | | |
 
 すべてのキーは [ユーザーマニュアル](docs/user_manual.md#31-既定のキー割り当て-vim-like) にあります。
 

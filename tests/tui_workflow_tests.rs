@@ -773,3 +773,170 @@ fn image_viewer_overlay_opens_toggles_format_renders_and_closes() {
     app.handle_key_event(key(KeyCode::Esc));
     assert_eq!(app.overlay, OverlayMode::None);
 }
+
+#[test]
+fn properties_single_item_guard_and_custom_tool_launch() {
+    use tuif::config::config_toml::{PropertiesConfig, PropertiesTool};
+
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let file_a = root.join("alpha.txt");
+    let file_b = root.join("beta.txt");
+    let sub_dir = root.join("gamma_dir");
+    std::fs::write(&file_a, b"a").unwrap();
+    std::fs::write(&file_b, b"b").unwrap();
+    std::fs::create_dir(&sub_dir).unwrap();
+
+    common::isolate_config();
+    let mut app = AppState::new(root.to_path_buf());
+    app.ui_state = tuif::shared::schema::ui_state::UiStateData::default();
+    app.reload_dir();
+    app.update_viewport_size(100, 28);
+
+    // Configure a CUI custom tool (`cmd.exe`) so tests never open a real GUI Properties dialog.
+    app.properties = PropertiesConfig {
+        tool: PropertiesTool::Custom,
+        custom_program: Some("cmd.exe".to_string()),
+        custom_args: vec!["/C".to_string(), "echo".to_string(), "{path}".to_string()],
+        custom_is_gui: false,
+    };
+
+    // 1. Multiple selection aborts with a clear message and does not launch.
+    app.selected_paths.insert(file_a.clone());
+    app.selected_paths.insert(file_b.clone());
+    app.handle_key_event(key(KeyCode::Char('i')));
+    assert!(app.pending_launch.is_none());
+    assert!(
+        app.status_message.contains("single item only"),
+        "unexpected status: {}",
+        app.status_message
+    );
+
+    // 2. Single selected item opens properties for that selected item (even if cursor is elsewhere).
+    app.selected_paths.clear();
+    app.selected_paths.insert(file_b.clone());
+    app.handle_key_event(key(KeyCode::Char('i')));
+    let launch = app
+        .pending_launch
+        .take()
+        .expect("single selected item should trigger properties launch");
+    assert_eq!(launch.args[2], file_b.to_string_lossy());
+    assert_eq!(launch.working_dir, root);
+
+    // 3. No selection targets focused entry via ActionMenu item 12 ("Properties... (i)").
+    app.selected_paths.clear();
+    while app.focused_entry().unwrap().name != "alpha.txt" {
+        app.handle_key_event(key(KeyCode::Char('j')));
+    }
+    app.handle_key_event(key(KeyCode::Char(';')));
+    for _ in 0..12 {
+        app.handle_key_event(key(KeyCode::Char('j')));
+    }
+    app.handle_key_event(key(KeyCode::Enter));
+    let launch = app
+        .pending_launch
+        .take()
+        .expect("ActionMenu item 12 should trigger properties");
+    assert_eq!(launch.args[2], file_a.to_string_lossy());
+
+    // 4. MenuBar File -> item 9 ("Properties... (i)") targets focused entry too.
+    app.handle_key_event(key(KeyCode::F(10)));
+    for _ in 0..9 {
+        app.handle_key_event(key(KeyCode::Char('j')));
+    }
+    app.handle_key_event(key(KeyCode::Enter));
+    let launch = app
+        .pending_launch
+        .take()
+        .expect("MenuBar File item 9 should trigger properties");
+    assert_eq!(launch.args[2], file_a.to_string_lossy());
+
+    // 5. Tree pane local folder works with `i`.
+    app.focus_pane = FocusPane::Tree;
+    if let Some(idx) = app.tree_nodes.iter().position(|n| n.path == sub_dir) {
+        app.tree_cursor = idx;
+        app.handle_key_event(key(KeyCode::Char('i')));
+        let launch = app
+            .pending_launch
+            .take()
+            .expect("Tree local folder should trigger properties");
+        assert_eq!(launch.args[2], sub_dir.to_string_lossy());
+        assert_eq!(launch.working_dir, sub_dir);
+    }
+
+    // 6. Empty custom_program reports a helpful configuration message.
+    app.focus_pane = FocusPane::FileList;
+    app.properties.custom_program = None;
+    app.handle_key_event(key(KeyCode::Char('i')));
+    assert!(app.pending_launch.is_none());
+    assert!(app.status_message.contains("custom_program is empty"));
+
+    // 7. Remote SFTP directory rejects properties cleanly.
+    app.remote_dir = Some("/tmp".to_string());
+    app.handle_key_event(key(KeyCode::Char('i')));
+    assert!(app.pending_launch.is_none());
+    assert!(app.status_message.contains("local files and folders"));
+}
+
+#[test]
+fn microsoft_edit_hotkey_and_builtin_registration() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let dir_a = root.join("a_folder");
+    let file_b = root.join("b_note.txt");
+    std::fs::create_dir(&dir_a).unwrap();
+    std::fs::write(&file_b, b"hello edit").unwrap();
+
+    common::isolate_config();
+    let mut app = AppState::new(root.to_path_buf());
+    app.ui_state = tuif::shared::schema::ui_state::UiStateData::default();
+    app.reload_dir();
+
+    // Built-in registration check (Neovim remains default; Microsoft Edit is also available).
+    assert!(app
+        .external_apps
+        .iter()
+        .any(|a| a.name == "Open in Neovim" && a.key_label == "Ctrl+Alt+V" && !a.is_gui));
+    assert!(app.external_apps.iter().any(|a| {
+        a.name == "Open in Microsoft Edit"
+            && a.program == "edit.exe"
+            && a.key_label == "Ctrl+Alt+M"
+            && !a.is_gui
+    }));
+
+    // Press Ctrl+Alt+M on a file (`b_note.txt`).
+    while app.focused_entry().unwrap().name != "b_note.txt" {
+        app.handle_key_event(key(KeyCode::Char('j')));
+    }
+    app.handle_key_event(key_mod(
+        KeyCode::Char('m'),
+        KeyModifiers::CONTROL | KeyModifiers::ALT,
+    ));
+    if tuif::external_apps::resolve_executable("edit.exe").is_some() {
+        let launch = app
+            .pending_launch
+            .take()
+            .expect("Ctrl+Alt+M on a file should launch Microsoft Edit");
+        assert_eq!(launch.app_name, "Open in Microsoft Edit");
+        assert_eq!(launch.args, vec![file_b.to_string_lossy().into_owned()]);
+        assert_eq!(launch.working_dir, root);
+
+        // Press Ctrl+Alt+M on a folder (`a_folder`) -> launches with empty args in that folder.
+        while app.focused_entry().unwrap().name != "a_folder" {
+            app.handle_key_event(key(KeyCode::Char('k')));
+        }
+        app.handle_key_event(key_mod(
+            KeyCode::Char('m'),
+            KeyModifiers::CONTROL | KeyModifiers::ALT,
+        ));
+        let launch = app
+            .pending_launch
+            .take()
+            .expect("Ctrl+Alt+M on a folder should launch Microsoft Edit");
+        assert!(launch.args.is_empty());
+        assert_eq!(launch.working_dir, dir_a);
+    } else {
+        assert!(app.pending_launch.is_none());
+        assert!(app.status_message.contains("edit.exe"));
+    }
+}

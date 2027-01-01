@@ -49,6 +49,7 @@ pub enum ActionId {
     FuzzyJumpDir,
     OpenDefault,
     RunScript,
+    Properties,
     ToggleSplitPane,
     ToggleLivePreview,
     PaneScrollDown,
@@ -98,6 +99,7 @@ impl ActionId {
         ActionId::FuzzyJumpDir,
         ActionId::OpenDefault,
         ActionId::RunScript,
+        ActionId::Properties,
         ActionId::ToggleSplitPane,
         ActionId::ToggleLivePreview,
         ActionId::PaneScrollDown,
@@ -149,6 +151,7 @@ impl ActionId {
             ActionId::FuzzyJumpDir => "fuzzy_jump_dir",
             ActionId::OpenDefault => "open_default",
             ActionId::RunScript => "run_script",
+            ActionId::Properties => "properties",
             ActionId::ToggleSplitPane => "toggle_split_pane",
             ActionId::ToggleLivePreview => "toggle_live_preview",
             ActionId::PaneScrollDown => "pane_scroll_down",
@@ -175,6 +178,7 @@ impl ActionId {
             "zip" => Some(ActionId::ZipCreate),
             "unzip" => Some(ActionId::ZipExtract),
             "run" | "exec" | "execute" => Some(ActionId::RunScript),
+            "props" | "prop" | "info" => Some(ActionId::Properties),
             "split_pane" | "pane" => Some(ActionId::ToggleSplitPane),
             "live_preview" | "preview" => Some(ActionId::ToggleLivePreview),
             _ => None,
@@ -227,6 +231,7 @@ impl ActionId {
             ActionId::FuzzyJumpDir => "Alt+C,F",
             ActionId::OpenDefault => "O,Shift+Enter",
             ActionId::RunScript => "E",
+            ActionId::Properties => "I",
             ActionId::ToggleSplitPane => "Ctrl+Backslash",
             ActionId::ToggleLivePreview => "Alt+P",
             ActionId::PaneScrollDown => "Alt+J",
@@ -650,6 +655,12 @@ mod tests {
         assert_eq!(ActionId::from_name("run_script"), Some(ActionId::RunScript));
         assert_eq!(ActionId::from_name("run"), Some(ActionId::RunScript));
         assert_eq!(ActionId::from_name("exec"), Some(ActionId::RunScript));
+        assert_eq!(
+            ActionId::from_name("properties"),
+            Some(ActionId::Properties)
+        );
+        assert_eq!(ActionId::from_name("props"), Some(ActionId::Properties));
+        assert_eq!(ActionId::from_name("info"), Some(ActionId::Properties));
 
         let (mut km, rejected) = Keymap::from_custom(&[]);
         assert!(rejected.is_empty());
@@ -657,5 +668,9 @@ mod tests {
             KeyChord::from_crossterm(KeyEvent::new(KeyCode::Char('e'), KeyModifiers::NONE))
                 .unwrap();
         assert_eq!(km.resolve(&e_chord), Some(ActionId::RunScript));
+        let i_chord =
+            KeyChord::from_crossterm(KeyEvent::new(KeyCode::Char('i'), KeyModifiers::NONE))
+                .unwrap();
+        assert_eq!(km.resolve(&i_chord), Some(ActionId::Properties));
     }
 }

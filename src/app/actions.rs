@@ -171,6 +171,9 @@ impl AppState {
             ActionId::RunScript => {
                 self.open_run_script_menu();
             }
+            ActionId::Properties => {
+                self.open_properties();
+            }
             ActionId::ToggleSplitPane => {
                 self.toggle_split_pane();
             }

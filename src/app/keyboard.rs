@@ -399,7 +399,7 @@ impl AppState {
         mut cat_idx: usize,
         mut item_idx: usize,
     ) {
-        let cat_counts = [11usize + self.external_apps.len(), 6, 5, 9];
+        let cat_counts = [12usize + self.external_apps.len(), 6, 5, 9];
         match ev.code {
             KeyCode::Esc | KeyCode::Char('q') => self.overlay = OverlayMode::None,
             KeyCode::Left | KeyCode::Char('h') => {

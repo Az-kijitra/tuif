@@ -11,6 +11,11 @@ use crate::keymap::KeyChord;
 
 mod explorer;
 pub use explorer::explorer_directory_target;
+mod properties;
+pub use properties::{
+    build_custom_properties_args, normalize_shell_path, run_shell_properties_blocking,
+    spawn_shell_properties_dialog,
+};
 mod scripts;
 pub use scripts::{
     build_elevated_script_params, build_script_user_command, detect_script_kind,
@@ -79,7 +84,7 @@ impl LaunchTarget {
     }
 }
 
-/// Default external tools: 4 CUI tools (`pwsh`, `nvim`, `lazygit`, `bat`) + 2 GUI tools (`VSCode`, `Explorer`).
+/// Default external tools: 5 CUI tools (`pwsh`, `nvim`, `edit`, `lazygit`, `bat`) + 2 GUI tools (`VSCode`, `Explorer`).
 pub fn default_external_apps() -> Vec<ExternalAppEntry> {
     vec![
         ExternalAppEntry {
@@ -102,6 +107,15 @@ pub fn default_external_apps() -> Vec<ExternalAppEntry> {
             args_for_file: None,
             key: KeyChord::parse_list("Ctrl+Alt+V").ok(),
             key_label: "Ctrl+Alt+V".to_string(),
+            is_gui: false,
+        },
+        ExternalAppEntry {
+            name: "Open in Microsoft Edit".to_string(),
+            program: "edit.exe".to_string(),
+            args: Vec::new(),
+            args_for_file: Some(vec!["{path}".to_string()]),
+            key: KeyChord::parse_list("Ctrl+Alt+M").ok(),
+            key_label: "Ctrl+Alt+M".to_string(),
             is_gui: false,
         },
         ExternalAppEntry {
@@ -284,6 +298,21 @@ pub fn resolve_executable(program: &str) -> Option<PathBuf> {
         let candidate = PathBuf::from(r"C:\Windows\explorer.exe");
         if candidate.is_file() {
             return Some(candidate);
+        }
+    } else if candidate_name.eq_ignore_ascii_case("edit.exe") {
+        if let Some(local_app_data) = env::var_os("LOCALAPPDATA") {
+            let winget_link = Path::new(&local_app_data)
+                .join("Microsoft")
+                .join("WinGet")
+                .join("Links")
+                .join("edit.exe");
+            if winget_link.is_file() {
+                return Some(winget_link);
+            }
+        }
+        let system_edit = PathBuf::from(r"C:\Windows\System32\edit.exe");
+        if system_edit.is_file() {
+            return Some(system_edit);
         }
     }
 
@@ -876,19 +905,43 @@ mod tests {
     #[test]
     fn default_external_tools_include_cui_and_gui_apps() {
         let apps = default_external_apps();
-        assert_eq!(apps.len(), 6);
+        assert_eq!(apps.len(), 7);
         assert_eq!(apps[0].program, "pwsh.exe");
         assert!(!apps[0].is_gui);
         assert_eq!(apps[1].program, "nvim.exe");
         assert!(!apps[1].is_gui);
-        assert_eq!(apps[2].program, "lazygit.exe");
+        assert_eq!(apps[2].program, "edit.exe");
         assert!(!apps[2].is_gui);
-        assert_eq!(apps[3].program, "bat.exe");
+        assert_eq!(apps[2].key_label, "Ctrl+Alt+M");
+        assert_eq!(apps[3].program, "lazygit.exe");
         assert!(!apps[3].is_gui);
-        assert_eq!(apps[4].program, "Code.exe");
-        assert!(apps[4].is_gui);
-        assert_eq!(apps[5].program, "explorer.exe");
+        assert_eq!(apps[4].program, "bat.exe");
+        assert!(!apps[4].is_gui);
+        assert_eq!(apps[5].program, "Code.exe");
         assert!(apps[5].is_gui);
+        assert_eq!(apps[6].program, "explorer.exe");
+        assert!(apps[6].is_gui);
+    }
+
+    #[test]
+    fn microsoft_edit_uses_file_path_for_files_and_empty_args_for_dirs() {
+        let apps = default_external_apps();
+        let edit = apps
+            .iter()
+            .find(|a| a.name == "Open in Microsoft Edit")
+            .expect("Microsoft Edit must be a default external app");
+        let file_target = LaunchTarget::from_entry(
+            Path::new(r"C:\work\notes.txt"),
+            false,
+            Path::new(r"C:\work"),
+        );
+        let dir_target =
+            LaunchTarget::from_entry(Path::new(r"C:\work\sub"), true, Path::new(r"C:\work"));
+        assert_eq!(
+            build_args(edit, &file_target).unwrap(),
+            vec![r"C:\work\notes.txt".to_string()]
+        );
+        assert!(build_args(edit, &dir_target).unwrap().is_empty());
     }
 
     fn raw(
@@ -911,7 +964,7 @@ mod tests {
         let user = [raw("Notepad++", "notepad++.exe", Some("Ctrl+Alt+N"))];
         let (apps, notes) = merge_user_apps(default_external_apps(), &user);
         assert!(notes.is_empty());
-        assert_eq!(apps.len(), 7);
+        assert_eq!(apps.len(), 8);
         let added = apps.last().unwrap();
         assert_eq!(added.program, "notepad++.exe");
         assert_eq!(added.key, KeyChord::parse_list("Ctrl+Alt+N").ok());
@@ -922,16 +975,16 @@ mod tests {
     fn merge_replaces_builtin_with_same_name_in_place() {
         let user = [raw("open vscode", "code-insiders.exe", Some("Ctrl+Alt+O"))];
         let (apps, _) = merge_user_apps(default_external_apps(), &user);
-        assert_eq!(apps.len(), 6);
-        assert_eq!(apps[4].program, "code-insiders.exe");
+        assert_eq!(apps.len(), 7);
+        assert_eq!(apps[5].program, "code-insiders.exe");
     }
 
     #[test]
     fn merge_keeps_app_without_hotkey_when_key_chord_is_invalid() {
         let user = [raw("Broken", "x.exe", Some("Ctrl+NoSuchKey"))];
         let (apps, notes) = merge_user_apps(default_external_apps(), &user);
-        assert_eq!(apps.len(), 7);
-        assert_eq!(apps[6].key, None);
+        assert_eq!(apps.len(), 8);
+        assert_eq!(apps[7].key, None);
         assert_eq!(notes.len(), 1);
         assert!(notes[0].contains("Broken"));
     }

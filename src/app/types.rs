@@ -3,8 +3,8 @@
 use super::*;
 
 /// Number of fixed items in the right-click ActionMenu (before the external app entries).
-/// Order: Open in tuif, Open with Windows Default App, Run Script, Copy, Cut, Paste, Rename, Delete, New File, New Folder, Create ZIP, Extract ZIP.
-pub const ACTION_MENU_FIXED_COUNT: usize = 12;
+/// Order: Open in tuif, Open with Windows Default App, Run Script, Copy, Cut, Paste, Rename, Delete, New File, New Folder, Create ZIP, Extract ZIP, Properties.
+pub const ACTION_MENU_FIXED_COUNT: usize = 13;
 
 /// Background completion payload for `chafa` image rendering in the built-in overlay.
 pub struct ImageRenderDone {
@@ -407,6 +407,7 @@ pub struct AppState {
     pub transfer: crate::config::config_toml::TransferConfig,
     pub pane: crate::config::config_toml::PaneConfig,
     pub viewer: crate::config::config_toml::ViewerConfig,
+    pub properties: crate::config::config_toml::PropertiesConfig,
     pub pane_host: Option<crate::pane_ipc::host::PaneHost>,
     pub live_preview_enabled: bool,
     pub(super) last_live_preview_path: Option<PathBuf>,

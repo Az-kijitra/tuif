@@ -918,7 +918,9 @@ fn draw_worker(
                 Line::from("  Operate in the tuif pane to display:"),
                 Line::from("   • Enter         : File & image viewer (leaf / bat / chafa)"),
                 Line::from("   • e             : Run .ps1 / .bat / .cmd / .py script output"),
-                Line::from("   • Ctrl+Alt+V    : Open Neovim here (auto-returns focus)"),
+                Line::from(
+                    "   • Ctrl+Alt+V/M  : Open Neovim / Microsoft Edit here (auto-returns focus)",
+                ),
                 Line::from("   • Alt+J / Alt+K : Scroll this pane from tuif"),
                 Line::from("   • Alt+P         : Toggle live preview on cursor move"),
             ];

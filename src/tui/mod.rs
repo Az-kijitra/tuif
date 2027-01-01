@@ -148,6 +148,7 @@ pub fn draw(frame: &mut Frame, app: &AppState) {
                 "New Folder (A)".to_string(),
                 "Create ZIP (z)".to_string(),
                 "Extract ZIP (Z)".to_string(),
+                "Properties... (i)".to_string(),
             ];
             for ext in &app.external_apps {
                 let tag = if ext.is_gui { "[GUI]" } else { "[CUI]" };
@@ -1087,6 +1088,7 @@ fn draw_menubar_dropdown(
                 "Delete (d / Delete)".to_string(),
                 "Create ZIP (z / Ctrl+Alt+Z)".to_string(),
                 "Extract ZIP (Z / Ctrl+Alt+X)".to_string(),
+                "Properties... (i)".to_string(),
             ];
             for ext in &app.external_apps {
                 v.push(format!("{} ({})", ext.name, ext.key_label));

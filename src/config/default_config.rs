@@ -50,6 +50,7 @@ mod tests {
         assert_eq!(loaded.transfer, config_toml::TransferConfig::default());
         assert_eq!(loaded.pane, config_toml::PaneConfig::default());
         assert_eq!(loaded.viewer, config_toml::ViewerConfig::default());
+        assert_eq!(loaded.properties, config_toml::PropertiesConfig::default());
         assert_eq!(loaded.layout.icons, IconTheme::Nerd);
     }
 
@@ -65,6 +66,7 @@ mod tests {
             "transfer",
             "pane",
             "viewer",
+            "properties",
             "colors",
             "keymap",
             "external_apps",
@@ -138,6 +140,13 @@ mod tests {
             assert!(
                 known_viewer.contains(&key.as_str()),
                 "unknown [viewer] key: {key}"
+            );
+        }
+        let known_properties = ["tool", "custom_program", "custom_args", "custom_is_gui"];
+        for key in table["properties"].as_table().unwrap().keys() {
+            assert!(
+                known_properties.contains(&key.as_str()),
+                "unknown [properties] key: {key}"
             );
         }
     }

@@ -29,6 +29,7 @@ struct CliArgs {
     split_pane: bool,
     pane_attach: bool,
     pane_worker: Option<String>,
+    shell_props: Option<PathBuf>,
 }
 
 fn parse_args() -> CliArgs {
@@ -42,6 +43,7 @@ fn parse_args() -> CliArgs {
     let mut split_pane = false;
     let mut pane_attach = false;
     let mut pane_worker = None;
+    let mut shell_props = None;
 
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -56,6 +58,11 @@ fn parse_args() -> CliArgs {
             "--pane-worker" => {
                 if let Some(ep) = args.next() {
                     pane_worker = Some(ep);
+                }
+            }
+            "--shell-props" => {
+                if let Some(p) = args.next() {
+                    shell_props = Some(PathBuf::from(p));
                 }
             }
             "--choosedir" | "--cwd-file" => {
@@ -84,6 +91,7 @@ fn parse_args() -> CliArgs {
         split_pane,
         pane_attach,
         pane_worker,
+        shell_props,
     }
 }
 
@@ -115,6 +123,11 @@ fn main() -> io::Result<()> {
         println!("  -h, --help           Print help");
         println!("  -V, --version        Print version");
         return Ok(());
+    }
+
+    if let Some(target) = cli.shell_props {
+        return tuif::external_apps::run_shell_properties_blocking(&target)
+            .map_err(io::Error::other);
     }
 
     if let Some(endpoint) = cli.pane_worker {

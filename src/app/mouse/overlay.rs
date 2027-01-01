@@ -313,7 +313,7 @@ impl AppState {
             return;
         }
 
-        let cat_counts = [11usize + self.external_apps.len(), 6, 5, 9];
+        let cat_counts = [12usize + self.external_apps.len(), 6, 5, 9];
         let total = cat_counts[cat_idx];
         let rect = crate::tui::menubar_dropdown_rect(area, cat_idx, total);
         let in_inner = ev.column > rect.x

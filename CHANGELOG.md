@@ -5,6 +5,13 @@
 
 ## [Unreleased]
 
+### 追加
+- [Microsoft Edit](https://github.com/microsoft/edit) (`edit.exe`) を組み込みの外部 CUI エディタ **`Open in Microsoft Edit` (`Ctrl+Alt+M`)** として追加しました（既定の Neovim `Ctrl+Alt+V` と併用可能）。ファイル選択時は対象ファイルを直接開き、フォルダ選択時はそのフォルダを作業ディレクトリとして起動します。Windows Terminal 分割ペイン連携（`route_editors = true`）にも対応しています。
+- 単一ファイル／フォルダのプロパティ編集機能を追加しました（`i` キー、アクションメニュー `;` / 右クリック、メニューバー `File` → `Properties... (i)`）。
+  - 既定（`[properties] tool = "shell"`）では、独立したバックグラウンドヘルパー経由で Windows 標準のプロパティダイアログ（属性・ブロック解除・セキュリティ/NTFS 権限・詳細情報など）を開きます（`tuif` 本体をブロックせず、`tuif` を終了してもダイアログは閉じません）。
+  - 誤編集を防ぐため、2 件以上が選択されている状態で実行した場合はメッセージを表示して中断します（1 件選択時はその 1 件、未選択時はカーソル上の項目、ツリーペインでは選択中のローカルフォルダを対象）。
+  - `config.toml` の `[properties]` で `tool = "custom"` と `custom_program` / `custom_args`（`{path}`, `{dir}`）/ `custom_is_gui` を設定することで、任意の外部プロパティツール（`BulkFileChanger` 等）への差し替えにも対応しました。
+
 ## [0.5.0] - 2026-12-31
 
 ### 追加

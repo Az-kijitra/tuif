@@ -70,6 +70,7 @@ impl AppState {
         let transfer = cfg_load.transfer;
         let pane = cfg_load.pane;
         let viewer = cfg_load.viewer;
+        let properties = cfg_load.properties;
         let live_preview_enabled = pane.live_preview;
         let pane_host = if pane.mode != crate::config::config_toml::PaneMode::Off && !cfg!(test) {
             crate::pane_ipc::host::PaneHost::start_listening(&pane, 100).ok()
@@ -142,6 +143,7 @@ impl AppState {
             transfer,
             pane,
             viewer,
+            properties,
             pane_host,
             live_preview_enabled,
             last_live_preview_path: None,

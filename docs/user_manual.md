@@ -47,6 +47,7 @@ PowerShell 上で以下のコマンドを実行してインストールできま
 |---|---|---|
 | **PowerShell 7 (`pwsh`)** | サブシェル起動 (`Ctrl+Alt+C`) | `winget install Microsoft.PowerShell` |
 | **Neovim (`nvim`)** | エディタ起動 (`Ctrl+Alt+V`) | `winget install Neovim.Neovim` |
+| **Microsoft Edit (`edit`)** | 軽量 TUI エディタ起動 (`Ctrl+Alt+M`) ※ Windows 11 25H2 以降は標準同梱 | `winget install Microsoft.Edit` |
 | **Lazygit (`lazygit`)** | Git クライアント起動 (`Ctrl+Alt+G`) | `winget install JesseDuffield.lazygit` |
 | **bat (`bat`)** | 内蔵ビューア・`fzf` プレビューのシンタックスハイライト / ページャ表示 (`Ctrl+Alt+B`) | `winget install sharkdp.bat` |
 | **fzf (`fzf`)** | ファイル名ファジー検索 (`Ctrl+P`) / 全文検索 (`Ctrl+G`) / フォルダジャンプ (`f`) | `winget install junegunn.fzf` |
@@ -95,7 +96,7 @@ scoop install chafa
 
 | ファイル | 内容 |
 |---|---|
-| `config.toml` | キー割り当て (`[keymap]` / `[input_keymap_custom]`)、テーマ・配色 (`[theme]` / `[colors]`)、動作・レイアウト (`[general]` / `[layout]`)、高速転送 (`[transfer]`)、WT 分割ペイン (`[pane]`)、画像ビューア (`[viewer]`)、外部アプリ定義 (`[[external_apps]]`) |
+| `config.toml` | キー割り当て (`[keymap]` / `[input_keymap_custom]`)、テーマ・配色 (`[theme]` / `[colors]`)、動作・レイアウト (`[general]` / `[layout]`)、高速転送 (`[transfer]`)、WT 分割ペイン (`[pane]`)、画像ビューア (`[viewer]`)、プロパティツール (`[properties]`)、外部アプリ定義 (`[[external_apps]]`) |
 | `navigation.toml` | 訪問履歴 (`history`) とジャンプリスト (`jump_list`) |
 | `ui-state.toml` | ツリー・隠しファイル・サイズ列・更新日時列の表示状態、ソート条件 |
 | `connections.toml` | SFTP 接続プロファイル一覧 (接続先ホスト、ポート、ユーザー名、初期ディレクトリ等) |
@@ -166,6 +167,7 @@ tuif --init-config
 | 開く (フォルダ移動 / 内蔵ビューア) | `Enter` | `open` |
 | Windows の既定のアプリで開く (ダブルクリック相当) | `o` または `Shift+Enter` | `open_default` |
 | スクリプト実行 (`.ps1` / `.bat` / `.cmd` / `.py`, 非管理者・管理者選択) | `e` | `run_script` |
+| ファイル・フォルダのプロパティを開く（単一対象） | `i` | `properties` |
 | 親フォルダーへ | `Backspace` または `-` | `go_parent` |
 | パス欄へ直接入力 | `Ctrl+L` | `focus_path` |
 | 検索フィルタ (現在のフォルダ内) | `/` (入力中に `Ctrl+R` で正規表現切替) | `search` |
@@ -242,7 +244,7 @@ ZIP圧縮・展開も同じ方式で実行し、`Compressing ZIP...` または `
 | **ファイル一覧 (`Files`)** | `Ctrl` + 左クリック | クリックした項目の選択状態をトグル（複数選択） |
 | **ファイル一覧 (`Files`)** | `Shift` + 左クリック | 直前のカーソル位置からクリック位置までを範囲選択 |
 | **ファイル一覧 (`Files`)** | ダブルクリック | フォルダへ移動 / ファイルを内蔵ビューアで開く |
-| **ファイル一覧 (`Files`)** | 右クリック | 対象項目にフォーカスを合わせ、**アクションメニュー**（開く・既定のアプリで開く・コピー・切り取り・貼り付け・リネーム・削除・ZIP圧縮/展開・外部CUI/GUIアプリ起動）を表示 |
+| **ファイル一覧 (`Files`)** | 右クリック | 対象項目にフォーカスを合わせ、**アクションメニュー**（開く・既定のアプリで開く・スクリプト実行・コピー・切り取り・貼り付け・リネーム・削除・ZIP圧縮/展開・プロパティ・外部CUI/GUIアプリ起動）を表示 |
 | **ファイル一覧 / ツリー / ビューア** | マウスホイール上下 | カーソル移動 / スクロール |
 | **ドライブ・ツリー (`Drives / Tree`)** | `▸` / `▾` を左クリック | フォルダの展開・折畳を切り替え |
 | **ドライブ・ツリー (`Drives / Tree`)** | フォルダ名を左クリック | そのフォルダを開く（ダブルクリックで展開・折畳も切替） |
@@ -339,7 +341,8 @@ ZIP圧縮・展開も同じ方式で実行し、`Compressing ZIP...` または `
 | 種類 | ツール名 | 既定ショートカット | 起動コマンドと引数 |
 |---|---|---|---|
 | `[CUI]` | **Open PowerShell Here** | `Ctrl+Alt+C` | `pwsh.exe -NoLogo -WorkingDirectory {dir}` |
-| `[CUI]` | **Edit with Neovim** | `Ctrl+Alt+V` | `nvim.exe {path}` |
+| `[CUI]` | **Open in Neovim** | `Ctrl+Alt+V` | `nvim.exe {path}` |
+| `[CUI]` | **Open in Microsoft Edit** | `Ctrl+Alt+M` | ファイル: `edit.exe {path}` / フォルダ: `edit.exe`（対象フォルダを作業ディレクトリとして起動） |
 | `[CUI]` | **Git UI (lazygit)** | `Ctrl+Alt+G` | `lazygit.exe -p {dir}` |
 | `[CUI]` | **View with bat** | `Ctrl+Alt+B` | `bat.exe --paging=always --color=always {path}` |
 | `[GUI]` | **Open VSCode** | `Ctrl+Alt+O` | `Code.exe {path}` |
@@ -355,6 +358,22 @@ ZIP圧縮・展開も同じ方式で実行し、`Compressing ZIP...` または `
 - **フォルダ**: エクスプローラーでそのフォルダを開きます（ツリーペインで選択中のフォルダも対象）。
 - **リモート (SFTP) ファイル**: 一時フォルダ (`%TEMP%\tuif-remote\<プロファイルID>\`) へダウンロードしてから既定のアプリで開きます（編集内容はサーバーへ自動アップロードされません）。リモートフォルダは対象外です。
 - `tuif` の画面は維持されたまま、アプリは別ウィンドウで非ブロッキング起動します。
+
+#### ファイル・フォルダのプロパティ編集 (`i`)
+
+ローカルの単一ファイルまたはフォルダにカーソルを合わせて `i`（または右クリック / `;` のアクションメニューから **`Properties... (i)`**、メニューバー **`File (Alt+F)` → `Properties... (i)`**）を実行すると、プロパティ編集画面が開きます（ツリーペインで選択中のローカルフォルダも対象）。
+
+- **既定 (`[properties] tool = "shell"`)**: Windows 標準のプロパティダイアログを独立したバックグラウンドヘルパー経由で開きます（属性 `読み取り専用` / `隠し` / ブロック解除 `Zone.Identifier`・セキュリティ/NTFS 権限・詳細/EXIF 情報・フォルダアイコン等に対応）。`tuif` の操作をブロックせず、`tuif` を終了してもプロパティ画面は開いたまま維持されます。
+- **複数選択時の安全ガード**: 誤編集を防ぐため、2 件以上が選択されている状態で `i` を押した場合は起動せず、ステータスバーに単一項目のみ対応のメッセージを表示して中断します（1 件だけ選択されている場合はその 1 件を対象にします）。
+- **外部プロパティツールへの差し替え (`tool = "custom"`)**: タイムスタンプ編集などを行いたい場合は、`config.toml` の `[properties]` で任意の外部ツール（例: NirSoft `BulkFileChanger`）を指定できます（`{path}`・`{dir}` プレースホルダー対応、`custom_is_gui = false` なら CUI/TUI ツールとして起動・WT 分割ペイン連携にも対応）。
+  ```toml
+  [properties]
+  tool = "custom"
+  custom_program = "C:\\Tools\\BulkFileChanger\\BulkFileChanger.exe"
+  custom_args = ["{path}"]
+  custom_is_gui = true
+  ```
+- **SFTP リモート項目**: ローカルのファイル・フォルダのみ対象です。
 
 #### スクリプト実行 — `.ps1` / `.bat` / `.cmd` / `.py` (`e`)
 
@@ -376,7 +395,7 @@ Windows Terminal 上で `tuif` を使用している場合、コンパニオン�
   3. **すでに分割済みの右ペインを接続する**: 左ペインで `tuif` を起動した状態で、右ペインで **`tfp`**（または `tuif --pane`）を実行すると自動接続されます。
 - **接続中の動作**:
   - **内蔵ビューア (`Enter`)**: 右ペインにテキスト・Markdown（`leaf` / `bat`）および画像（`chafa` による Sixel 写真画質 / Symbols、`png`/`jpg`/`webp`/`gif`/`bmp`/`svg`/`avif`/`heic` 等）を表示します（フォーカスは左ペインのまま維持）。左ペインから **`Alt+J` / `Alt+K`** で右ペインを直接スクロールでき、**`Alt+P`** でカーソル移動に連動したライブプレビュー（テキスト・画像両対応）を ON/OFF できます。画像表示中は `m` で Sixel ⇔ Symbols を切替可能です。
-  - **CUI エディタ / シェル (`Ctrl+Alt+V` `nvim`、`Ctrl+Alt+C` `pwsh` 等)**: 右ペインで起動して自動で右ペインへフォーカス移動し、終了すると自動で左の `tuif` へフォーカスが戻ります（編集中は左からのビューア要求で強制終了されないよう保護されます）。
+  - **CUI エディタ / シェル (`Ctrl+Alt+V` `nvim`、`Ctrl+Alt+M` `edit`、`Ctrl+Alt+C` `pwsh` 等)**: 右ペインで起動して自動で右ペインへフォーカス移動し、終了すると自動で左の `tuif` へフォーカスが戻ります（編集中は左からのビューア要求で強制終了されないよう保護されます）。
   - **スクリプト実行 (`e` → 非管理者)**: `.ps1` / `.bat` / `.cmd` / `.py` の標準出力・標準エラーを右ペインへリアルタイム表示し、終了後もスクロール可能なログとして保持します（管理者 UAC は Windows の仕様上、別ウィンドウで起動します）。
   - **テーマ・プロファイル同期**: 右ペインには `config.toml` のテーマ設定および現在の Windows Terminal プロファイル（`WT_PROFILE_ID`）が引き継がれます。
   - **完全自動化したい場合**: `config.toml` の `[pane]` で `mode = "auto"` を設定すると、横幅が `min_auto_split_width`（既定 120 桁）以上の Windows Terminal では初回操作時に自動で右ペインが開きます。
@@ -734,9 +753,20 @@ route_scripts = true         # 非管理者スクリプト実行結果をコン�
 image_protocol = "auto"      # "auto" (WTではSixel、その他はSymbols), "sixel", "symbols", "off"
 max_image_mb = 50            # 表示を許可する最大画像サイズ (MiB, 1〜512)
 chafa_path = ""              # chafa.exe の明示パス（空なら PATH / WinGet / Scoop から自動検出）
+
+# プロパティ編集 ([properties])
+[properties]
+tool = "shell"               # "shell" (既定: Windows 標準プロパティ), "custom" (任意の外部ツール)
+custom_program = ""          # tool = "custom" 時に起動する実行ファイル名またはフルパス
+custom_args = ["{path}"]     # 渡す引数テンプレート（{path}, {dir} が利用可能）
+custom_is_gui = true         # true = 非ブロッキング GUI 起動, false = TUI サスペンド / WT 右ペイン起動
 ```
 
 ### 設定項目の詳細
+
+- **`[properties]`（プロパティ編集）**:
+  - `tool`: `"shell"`（既定：Windows 標準プロパティを独立プロセスで起動）または `"custom"`（任意の外部ツールを起動）。
+  - `custom_program` / `custom_args` / `custom_is_gui`: `tool = "custom"` 時の実行ファイル・引数テンプレート（`{path}`, `{dir}`）・GUI/CUI 起動モード。
 
 - **`[transfer]`（高速ファイル転送）**:
   - `backend`: `"auto"`（既定：通常は内蔵並列＋`CopyFileExW`、閾値超えで外部バックエンドへ自動切替）、`"native"`、`"robocopy"`、`"fastcopy"`。
@@ -787,6 +817,7 @@ chafa_path = ""              # chafa.exe の明示パス（空なら PATH / WinG
 open = "Enter"
 open_default = "o, Shift+Enter"
 run_script = "e"
+properties = "i"
 go_parent = "Backspace, -"
 exit = "q"
 exit_and_cd = "Ctrl+q"
@@ -817,7 +848,7 @@ unzip = "Z, Ctrl+Alt+X"         # zip_extract のエイリアス
   - `,` や `+` も単体キーとして指定可能
 - **アクションIDの柔軟性**:
   - スネークケース（`exit_and_cd`）、ケバブケース（`exit-and-cd`）、大文字小文字混在に対応。
-  - 主要な短縮エイリアスに対応（`quit` → `exit`, `up` → `move_up`, `down` → `move_down`, `left` → `move_left`, `right` → `move_right`, `zip` → `zip_create`, `unzip` → `zip_extract` など）。
+  - 主要な短縮エイリアスに対応（`quit` → `exit`, `up` → `move_up`, `down` → `move_down`, `left` → `move_left`, `right` → `move_right`, `zip` → `zip_create`, `unzip` → `zip_extract`, `props` / `prop` / `info` → `properties` など）。
   - 利用可能なアクションIDの完全なリストは [3.1 既定のキー割り当て (Vim-like)](#31-既定のキー割り当て-vim-like) を参照してください。
 
 ---
@@ -885,6 +916,7 @@ tree_cursor = "#EBCB8B"       # ツリーペインのカーソル色
 open = "Enter"
 open_default = "o, Shift+Enter"
 run_script = "e"
+properties = "i"
 toggle_split_pane = "Ctrl+Backslash"
 toggle_live_preview = "Alt+P"
 pane_scroll_down = "Alt+J"
@@ -932,7 +964,16 @@ max_image_mb = 50            # 表示を許可する最大画像サイズ (MiB, 
 chafa_path = ""              # chafa.exe の明示パス（空なら PATH / WinGet / Scoop から自動検出）
 
 # --------------------------------------------------------
-# 8. 外部ツール連携 ([[external_apps]])
+# 8. プロパティ編集 ([properties])
+# --------------------------------------------------------
+[properties]
+tool = "shell"               # "shell" (既定: Windows 標準プロパティ), "custom" (外部ツール)
+custom_program = ""          # tool = "custom" 時の実行ファイル (例: "BulkFileChanger.exe")
+custom_args = ["{path}"]     # 引数テンプレート ({path}, {dir})
+custom_is_gui = true         # true = GUI 非ブロッキング起動, false = CUI 起動
+
+# --------------------------------------------------------
+# 9. 外部ツール連携 ([[external_apps]])
 # --------------------------------------------------------
 [[external_apps]]
 name = "Neovim"
